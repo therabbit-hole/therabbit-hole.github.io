@@ -1,5 +1,5 @@
 # The Rabbit Hole
 
-An art portfolio of thirteen paintings. Fall in: https://petterm15.github.io/the-rabbit-hole/
+An art portfolio of thirteen paintings. Fall in: https://rabbitfiles.github.io/
 
 All artwork belongs to the artist and may not be reused without permission.
