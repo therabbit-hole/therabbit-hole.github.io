@@ -138,7 +138,7 @@ if(!calm)setInterval(()=>{if(place==='hero'&&!showing&&!sucking&&!document.hidde
 
 /* ---------- where you are: hero, museum, shelf (the shop) or wall (see all) ---------- */
 const room=$('#room'),hero=$('#hero'),hole=$('#hole'),hall=$('#museum'),bar=$('#bar');let place='hero',sucking=false,opening;
-function openMuseum(){return opening??=import('./museum.js').then(()=>{Museum.hooks.exit=climbOut;Museum.hooks.shop=enterShop;Museum.hooks.buy=n=>{if(P[n-1]){show('shelf');pick(n)}};return true}).catch(e=>{console.warn('No 3D here, using the shop instead',e);document.querySelector('[data-v=museum]').hidden=true;return false})}
+function openMuseum(){return opening??=import('./museum.js').then(()=>{Museum.hooks.exit=climbOut;Museum.hooks.shop=enterShop;Museum.hooks.buy=n=>{if(P[n-1])leave(Museum.SHOP,()=>{show('shelf');pick(n)})};return true}).catch(e=>{console.warn('No 3D here, using the shop instead',e);document.querySelector('[data-v=museum]').hidden=true;return false})}
 addEventListener('load',()=>setTimeout(openMuseum,900));
 function barColour(){const shop=place==='shelf'||place==='wall',w=P[Math.max(cur,1)-1].wall;bar.style.setProperty('--barink',shop?ink(w):'#fff');bar.style.setProperty('--barwall',shop?w:'#241a33')}
 function show(v){
@@ -148,7 +148,7 @@ function show(v){
   if(shop){$('#shelfview').hidden=v!=='shelf';$('#buy').hidden=v!=='shelf';$('#wallview').hidden=v!=='wall'}
   if(window.Museum)Museum.live=v==='museum';barColour();
 }
-$('#view').onclick=async e=>{const v=e.target.dataset.v;if(!v||v===place)return;if(v==='museum'&&!await openMuseum())return;const first=v==='museum'&&!hall.dataset.seen;show(v);if(first){hall.dataset.seen=1;Museum.arrive()}};
+$('#view').onclick=async e=>{const v=e.target.dataset.v;if(!v||v===place||sucking)return;if(place==='museum')return leave(Museum.SHOP,()=>show(v));if(v==='museum'&&!await openMuseum())return;const first=v==='museum'&&!hall.dataset.seen;show(v);if(first){hall.dataset.seen=1;Museum.arrive()}};
 hole.onclick=$('#fallbtn').onclick=fallIn;$('#up').onclick=climbOut;
 hero.addEventListener('wheel',e=>{if(e.deltaY>12)fallIn()},{passive:true});
 let ty=0;hero.addEventListener('touchstart',e=>ty=e.target.closest('#collage')?-1e4:e.touches[0].clientY,{passive:true});hero.addEventListener('touchend',e=>{if(ty-e.changedTouches[0].clientY>70)fallIn()},{passive:true});
@@ -159,20 +159,30 @@ addEventListener('load',()=>[3,9,5,1,8,12,2].forEach((n,i)=>{          // soft-e
   const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=600;const x=c.getContext('2d');
     x.drawImage(im,0,0,600,600);x.globalCompositeOperation='destination-in';const g=x.createRadialGradient(300,300,200,300,300,300);
     g.addColorStop(0,'#000');g.addColorStop(1,'#0000');x.fillStyle=g;x.fillRect(0,0,600,600);swirls[i]=c};im.src=`img/disc-${P[n-1].id}.jpg`}));
+const loose=(what,hx,hy)=>[...document.querySelectorAll(what)].map(el=>{const b=el.getBoundingClientRect(),dx=b.left+b.width/2-hx,dy=b.top+b.height/2-hy;   // everything that gets pulled in
+  return{el,dx,dy,k:+getComputedStyle(el).scale||1,r:Math.hypot(dx,dy),a:Math.atan2(dy,dx),spin:3+Math.random()*4}});
 function fallIn(){
   if(sucking||place!=='hero')return;const h=hole.getBoundingClientRect(),hx=h.left+h.width/2,hy=h.top+h.height/2;let ok=null;openMuseum().then(v=>ok=v);
-  const bits=[...document.querySelectorAll('h1 u,.tile,.piece,.bit,#herofoot p,#fallbtn,#editbtn:not([hidden])')].map(el=>{const b=el.getBoundingClientRect(),dx=b.left+b.width/2-hx,dy=b.top+b.height/2-hy;
-    return{el,dx,dy,k:+getComputedStyle(el).scale||1,r:Math.hypot(dx,dy),a:Math.atan2(dy,dx),spin:3+Math.random()*4}});
+  const bits=loose('h1 u,.tile,.piece,.bit,#herofoot p,#fallbtn,#editbtn:not([hidden])',hx,hy);
   hero.classList.add('falling');
   tunnel(hx,hy,h.width/2,2000,bits,()=>ok!==null,()=>{if(ok){show('museum');hall.dataset.seen=1;Museum.arrive()}else show('shelf')});
 }
 function climbOut(){
-  if(sucking||place==='hero')return;const p=place==='museum'&&Museum.portalOnScreen()||{x:innerWidth/2,y:innerHeight/2};
-  tunnel(p.x,p.y,30,1100,[],()=>true,()=>show('hero'));
+  if(sucking||place==='hero')return;if(place==='museum')return leave(undefined,()=>show('hero'));
+  tunnel(innerWidth/2,innerHeight/2,30,1100,[],()=>true,()=>show('hero'));
 }
 function enterShop(){                                                   // the small vortex beside No. 10
-  if(sucking||place!=='museum')return;const p=Museum.portalOnScreen(Museum.SHOP)||{x:innerWidth/2,y:innerHeight/2};
-  tunnel(p.x,p.y,30,1100,[],()=>true,()=>show('shelf'));
+  leave(Museum.SHOP,()=>show('shelf'));
+}
+// out of the museum the way you fell in: what you see breaks into pieces that spiral into the hole
+function leave(portal,swap){
+  if(sucking||place!=='museum')return;const W=innerWidth,H=innerHeight,p=Museum.portalOnScreen(portal)||{x:W/2,y:H/2,r:0};if(calm)return tunnel(p.x,p.y,30,2000,[],()=>true,swap);
+  const box=document.createElement('div'),nx=Math.max(4,Math.round(W/130)),ny=Math.max(4,Math.round(H/130)),w=W/nx,h=H/ny;box.id='shards';
+  Museum.step(0);const gl=$('#gl'),sx=gl.width/W,sy=gl.height/H;
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const x=Math.round(i*w),y=Math.round(j*h),cw=Math.round((i+1)*w)-x,ch=Math.round((j+1)*h)-y,c=document.createElement('canvas'),k=Math.min(1.5,sx);
+    c.width=cw*k;c.height=ch*k;c.style.cssText=`left:${x}px;top:${y}px;width:${cw}px;height:${ch}px`;c.getContext('2d').drawImage(gl,x*sx,y*sy,cw*sx,ch*sy,0,0,c.width,c.height);box.append(c)}
+  gl.after(box);Museum.live=false;
+  tunnel(p.x,p.y,Math.max(30,Math.min(p.r,Math.min(W,H)*.16)),2000,loose('#shards canvas,#cap.on,#hint:not(.off),#lamp:not([hidden]),#walk,#bar>*',p.x,p.y),()=>true,()=>{box.remove();swap()});
 }
 // a swirl grows out of (hx,hy) until it covers the page; `ready` may hold it there; `swap` changes what is behind it
 function tunnel(hx,hy,r0,COVER,bits,ready,swap){
