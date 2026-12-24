@@ -1,23 +1,23 @@
 // Where things sit on the main page, and the editor for it. Only the owner sees the "Edit layout" button.
 // Every item keeps a shift (x, y as % of the screen) and a size (s, 1 = as designed), separately for computers and phones.
 // DESIGN is the built-in layout everybody gets; changes made in the editor are stored with the page and laid on top.
-const DESIGN={wide:{"3 eyer a":{"x":-23.06,"y":3.3,"s":1.0},"3 lips c":{"x":28.85,"y":4.55,"s":1.0},"3 lips b":{"x":0.12,"y":1.57,"s":1.0},"button":{"x":-5.06,"y":-0.63,"s":0.801},"text":{"x":-5.06,"y":1.73,"s":1.0},"5 eye a":{"x":-3.7,"y":7.69,"s":1.0},"5 daisy i":{"x":-0.49,"y":-5.81,"s":1.0},"7 eyer a":{"x":-18.25,"y":5.34,"s":1.0},"7 lips c":{"x":29.84,"y":6.12,"s":1.0},"7 lips b":{"x":5.8,"y":5.18,"s":1.0},"12 wave a":{"x":-4.93,"y":6.28,"s":1.0},"12 eye m":{"x":47.6,"y":24.65,"s":1.0},"12 bulb c":{"x":-0.12,"y":-2.2,"s":1.0},"6 flower bm":{"x":-0.37,"y":0.94,"s":1.0},"6 sprout b":{"x":42.91,"y":7.38,"s":1.0},"6 eyel a":{"x":-4.93,"y":5.34,"s":1.0},"6 eyer i":{"x":0.25,"y":-6.28,"s":1.0},"1 cloud3 i":{"x":-1.48,"y":-6.44,"s":1.0},"1 moon tr":{"x":0.49,"y":-0.78,"s":1.0},"9 moon i":{"x":0.99,"y":-8.95,"s":1.0},"9 butterfly a":{"x":1.36,"y":5.34,"s":1.0},"9 star k":{"x":-0.86,"y":1.73,"s":1.0},"10 figure i":{"x":-23.67,"y":-37.99,"s":1.0},"10 figure c":{"x":-2.47,"y":18.37,"s":1.0},"10 figure a":{"x":-7.89,"y":-5.02,"s":1.0},"13 leaf c":{"x":19.61,"y":-44.58,"s":1.0},"13 tulip m":{"x":42.05,"y":-40.82,"s":1.0}},tall:{}};
+const DESIGN={wide:{"3 eyer a":{"x":-23.06,"y":3.3,"s":1.0},"3 lips c":{"x":28.85,"y":4.55,"s":1.0},"3 lips b":{"x":0.12,"y":1.57,"s":1.0},"text":{"x":-5.06,"y":1.73,"s":1.0},"5 eye a":{"x":-3.7,"y":7.69,"s":1.0},"5 daisy i":{"x":-0.49,"y":-5.81,"s":1.0},"7 eyer a":{"x":-18.25,"y":5.34,"s":1.0},"7 lips c":{"x":29.84,"y":6.12,"s":1.0},"7 lips b":{"x":5.8,"y":5.18,"s":1.0},"12 wave a":{"x":-4.93,"y":6.28,"s":1.0},"12 eye m":{"x":47.6,"y":24.65,"s":1.0},"12 bulb c":{"x":-0.12,"y":-2.2,"s":1.0},"6 flower bm":{"x":-0.37,"y":0.94,"s":1.0},"6 sprout b":{"x":42.91,"y":7.38,"s":1.0},"6 eyel a":{"x":-4.93,"y":5.34,"s":1.0},"6 eyer i":{"x":0.25,"y":-6.28,"s":1.0},"1 cloud3 i":{"x":-1.48,"y":-6.44,"s":1.0},"1 moon tr":{"x":0.49,"y":-0.78,"s":1.0},"9 moon i":{"x":0.99,"y":-8.95,"s":1.0},"9 butterfly a":{"x":1.36,"y":5.34,"s":1.0},"9 star k":{"x":-0.86,"y":1.73,"s":1.0},"10 figure i":{"x":-23.67,"y":-37.99,"s":1.0},"10 figure c":{"x":-2.47,"y":18.37,"s":1.0},"10 figure a":{"x":-7.89,"y":-5.02,"s":1.0},"13 leaf c":{"x":19.61,"y":-44.58,"s":1.0},"13 tulip m":{"x":42.05,"y":-40.82,"s":1.0}},tall:{}};
 const tallMQ=matchMedia('(max-width:760px)'),SAVE='rabbithole-layout',hero_=$('#hero');
-const NAMES={title:'Title',the:'The',collage:'Collage and painting',text:'Intro text',button:'Fall in button'};
-const COMMON={title:()=>$('h1'),the:()=>$('h1 b'),collage:()=>collage,text:()=>$('#herofoot p'),button:()=>$('#fallbtn')};
+const NAMES={title:'Title',the:'The',collage:'Collage and painting',text:'Intro text',fall:'Fall in button'};
+const COMMON={title:()=>$('h1'),the:()=>$('h1 b'),collage:()=>collage,text:()=>$('#herofoot p'),fall:()=>$('#fallbtn')};
 let layout=clean(DESIGN);
 function clean(o){                                                      // only sensible numbers get through
   const out={wide:{},tall:{}},num=(v,a,b,d)=>Number.isFinite(+v)?Math.max(a,Math.min(b,+v)):d;
   for(const m of['wide','tall'])for(const[k,v]of Object.entries(o?.[m]||{}).slice(0,600))if(v&&typeof v==='object')out[m][k]={x:num(v.x,-150,150,0),y:num(v.y,-150,150,0),s:num(v.s,.15,6,1),h:v.h?1:0};
   return out}
-const mode=()=>tallMQ.matches?'tall':'wide',spotOf=k=>layout[mode()][k]||{x:0,y:0,s:1,h:0};
+const mode=()=>tallMQ.matches?'tall':'wide',spotOf=k=>layout[mode()][k]||(k==='fall'&&mode()==='wide'?{...spotOf('text'),s:.801}:{x:0,y:0,s:1,h:0});   // on computers Fall in stays at the end of the text unless it is moved itself
 const shift=v=>v.x||v.y?`${v.x/100*innerWidth}px ${v.y/100*innerHeight}px`:'';
 function place_(k){
   const v=spotOf(k),t=shift(v);
   if(k==='title'){$('h1').style.translate=t;hero_.style.setProperty('--ts',v.s)}
   else if(k==='the'){$('h1 b').style.translate=t;hero_.style.setProperty('--hs',v.s)}
   else if(k==='collage'){collage.style.translate=whole.style.translate=t;hero_.style.setProperty('--cs',v.s)}
-  else if(COMMON[k]){const e=COMMON[k]();e.style.translate=t;e.style.scale=v.s===1?'':v.s}
+  else if(COMMON[k]){const e=COMMON[k]();e.style.translate=t;e.style.scale=v.s===1?'':v.s;if(k==='text')place_('fall')}
   else for(const slot of field.children)if(slot.dataset.key===k&&!slot.dataset.gone){slot.style.translate=t;slot.firstChild.style.setProperty('--w',slot.dataset.w*v.s);slot.classList.toggle('hid',!!v.h)}}
 function applyLayout(){Object.keys(COMMON).forEach(place_);for(const s of field.children)place_(s.dataset.key)}
 window.applyBits=applyLayout;

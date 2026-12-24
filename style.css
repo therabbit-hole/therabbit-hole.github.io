@@ -65,6 +65,9 @@ h1 b{display:block;width:max-content;font:italic 700 calc(.58em*var(--hs,1))/.86
 @keyframes blink{0%,44%,50%,100%{transform:none}47%{transform:scaleY(.08)}}
 @keyframes fly{0%,100%{transform:translate(0,0) rotate(0)}18%{transform:translate(16%,-22%) rotate(7deg) scaleX(.86)}24%{transform:translate(20%,-26%) rotate(9deg)}45%{transform:translate(34%,4%) rotate(-5deg)}52%{transform:translate(30%,10%) rotate(-7deg) scaleX(.84)}74%{transform:translate(-18%,18%) rotate(4deg)}80%{transform:translate(-20%,12%) rotate(5deg) scaleX(.86)}}
 
+/* computers: Fall in sits on the last line of the text, right after the dots; the text keeps its old place */
+@media (min-width:761px){#herofoot{display:flex;align-items:flex-end;gap:4px;max-width:none;bottom:calc(6vh + 66px)}#herofoot p{width:15.6em}#fallbtn{flex:none;margin:0 0 -12px;transform-origin:0 50%}}
+
 /* The room */
 #room{isolation:isolate;z-index:1;color:var(--ink);}
 #paint{position:absolute;inset:0;width:100%;height:84%}
@@ -158,23 +161,24 @@ dialog button{display:block;margin:10px auto 0;padding:12px 20px}
   #walk{left:4vw}#walk button{flex:1 1 auto;padding:0 10px;white-space:nowrap}
   #buy{left:4vw;right:auto;top:64px;flex-direction:row}#buy button{min-height:38px;padding:0 12px}
   #lamp{right:4vw;left:4vw;width:auto;bottom:82px}
-  #hero{--t:min(11vw,5.8vh)}
-  h1{font-size:calc(min(23vw,15vh)*var(--ts,1));top:4vh}
-  #collage{right:50%;top:auto;bottom:24vh;transform:translateX(50%)}
+  #hero{--t:min(11vw,5.8dvh)}
+  h1{font-size:calc(min(23vw,15dvh)*var(--ts,1));top:4dvh}
+  #collage{right:50%;top:auto;bottom:24dvh;transform:translateX(50%)}
   #hero{--u:1.7vmin}
   #pane{left:4vw;right:4vw;width:auto;bottom:8px;padding:0 14px 6px;font-size:14px}#pane p{display:none}#pane header{margin:0 -14px 6px}#editbtn{top:10px}
-  #whole{--h:min(43vh,66vw / var(--ratio));right:50%;top:auto;bottom:calc(24vh + var(--t)*3);transform:translate(50%,50%)}
-  .bit.bl,.bit.br,.bit.bm{bottom:12.5vh}.bit.bm{left:36%}.bit.t,.bit.t2,.bit.tr{top:27%}.bit.t{left:20%}.bit.l{top:34%}.bit.r{top:30%}
+  #whole{--h:min(43dvh,66vw / var(--ratio));right:50%;top:auto;bottom:calc(24dvh + var(--t)*3);transform:translate(50%,50%)}
+  .bit.bl,.bit.br,.bit.bm{bottom:12.5dvh}.bit.bm{left:36%}.bit.t,.bit.t2,.bit.tr{top:27%}.bit.t{left:20%}.bit.l{top:34%}.bit.r{top:30%}
   .a{left:26%;top:32%}.b{left:80%;top:83%}.c{left:9%;top:43%}.d{left:62%;top:30%}.e{left:90%;top:33%}.f{left:93%;top:70%}.h{left:34%;top:83%}.i{left:88%;top:44%}.j{left:46%;top:31%}.k{left:8%;top:60%}.m{left:9%;top:72%}
-  #herofoot{bottom:0;left:0;right:0;padding:12px 4vw 3vh;background:var(--hero);transition:background .7s;max-width:none;display:flex;gap:16px;align-items:center;font-size:15px}
+  #herofoot{bottom:0;left:0;right:0;padding:12px 4vw 3dvh;background:var(--hero);transition:background .7s;max-width:none;display:flex;gap:16px;align-items:center;font-size:15px}
   #fallbtn{margin:0;flex:none;padding:15px 20px}
   #info{top:120px;width:auto;right:4vw;display:flex;gap:16px;align-items:center}
   #info p{margin:0;font-size:15px}
   h2{font-size:38px}
-  #hang{--h:min(33vh,72vw);top:max(23vh,182px);transform:translateX(-64%)}
-  #shelf{height:16vh;width:92vw;gap:2px}
-  #plank{width:96vw}
-  #wallview button,#wallview button:nth-child(3n+2){height:27vh}
+  #hang{--top:max(22dvh,178px);--h:min(65dvh - var(--top),72vw);top:var(--top);transform:translateX(-64%)}
+  #paint{height:90%}#light{bottom:10%}#floor{top:90%}
+  #shelf{height:15dvh;bottom:14dvh;width:92vw;gap:2px}
+  #plank{width:96vw;bottom:12dvh}
+  #wallview button,#wallview button:nth-child(3n+2){height:27dvh}
   #wallview>div>div{gap:18px;justify-content:flex-start}
 }
 @media (prefers-reduced-motion:reduce){*,:after{transition-duration:.01s!important}#hole:before,.bit img{animation:none}}
