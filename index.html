@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Rabbit Hole</title>
+<meta name="claude:search" content="The Rabbit Hole, an art portfolio of thirteen paintings. It opens on a collage of painted faces. Press the hole and a vortex drops you into a 3D museum you can walk round, with the hole still spinning on the wall that leads back out. The shop is a shelf of paintings where you can add one to your cart or request a commission.">
+<meta name="description" content="Thirteen paintings. Fall in.">
+<meta property="og:title" content="The Rabbit Hole"><meta property="og:description" content="Thirteen paintings. Fall in."><meta property="og:type" content="website"><meta property="og:url" content="https://petterm15.github.io/the-rabbit-hole/"><meta property="og:image" content="https://petterm15.github.io/the-rabbit-hole/img/mid-13.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@1,28,700&family=Dela+Gothic+One&family=Great+Vibes&family=Familjen+Grotesk:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+</head>
+<body>
+<main id="fall">
+  <div id="stage">
+    <section id="hero" aria-label="The Rabbit Hole">
+      <script>/* the last colours picked, set before anything is drawn so a refresh never flashes blue */try{const c=JSON.parse(localStorage.getItem('rabbithole-hues')),h=document.currentScript.parentNode.style;if(c){h.setProperty('--hero',c[0]);h.setProperty('--heroink',c[1])}}catch{}</script>
+      <h1 aria-label="The Rabbit Hole"><span aria-hidden="true"><b><u>T</u><u>h</u><u>e</u></b><u>R</u><u>a</u><u>b</u><u>b</u><u>i</u><u>t</u><br><u>H</u><i id="hole"></i><u>l</u><u>e</u></span></h1>
+      <div id="bits" aria-hidden="true"></div>
+      <div id="collage" role="button" tabindex="0" aria-label="Collage of squares from all the paintings. Press to see a whole painting"></div>
+      <button id="whole" type="button" hidden></button>
+      <div id="herofoot">
+        <p>Thirteen paintings, cut up and swapped. Press a square to see the whole painting, or press the hole to...</p>
+        <button id="fallbtn" type="button">Fall in</button>
+      </div>
+      <button id="editbtn" type="button" hidden>Edit layout</button>
+    </section>
+    <div id="board" hidden></div>
+    <div id="pane" role="dialog" aria-label="Edit layout" tabindex="-1" hidden>
+      <header><span>Edit layout<small></small></span><button type="button" data-do="done">Done</button></header>
+      <p>Drag anything to move it. Pull the square corner to resize it.</p>
+      <label>Theme<select name="theme"></select></label>
+      <label><strong></strong> size<input type="range" name="size" min="15" max="400"></label>
+      <div><button type="button" data-do="undo">Undo</button><button type="button" data-do="hide">Hide</button><button type="button" data-do="reset">Reset this</button><button type="button" data-do="all">Reset all</button></div>
+      <output aria-live="polite"></output>
+    </div>
+    <section id="museum" class="off" aria-label="Museum">
+      <canvas id="gl" tabindex="0" aria-label="The museum. Use the arrow keys to walk, or the Next painting button."></canvas>
+      <div id="cap" aria-live="polite"><h2></h2><p></p><button id="capbuy" type="button">See it in the shop</button></div>
+      <p id="hint">Drag to look around. Tap a painting or the floor to walk. The dimmer beside No. 1 changes the lights. Walk into the big hole to climb out, or the small one beside No. 10 for the shop.</p>
+      <form id="lamp" aria-label="Lights" hidden>
+        <label>Brightness<input type="range" name="dim" min="0" max="100" value="70"></label>
+        <label>Cooler to warmer<input type="range" name="warm" min="-100" max="100" value="0"></label>
+        <label>Colour<input type="range" name="hue" min="0" max="360" value="225"></label>
+        <label>Colour strength<input type="range" name="power" min="0" max="100" value="0"></label>
+        <div><button type="reset">Reset</button><button type="button" class="shut">Done</button></div>
+      </form>
+      <div id="walk"><button id="lights" type="button" aria-controls="lamp" aria-expanded="false">Lights</button><button id="prev" type="button">Previous</button><button id="next" type="button">Next painting</button></div>
+    </section>
+    <section id="room" class="off" aria-label="Shop">
+      <canvas id="paint" aria-hidden="true"></canvas>
+      <div id="light" aria-hidden="true"></div>
+      <div id="roller" aria-hidden="true"><b></b></div>
+      <div id="floor" aria-hidden="true"></div>
+      <div id="buy"><button id="add" type="button">Add to cart</button><button id="commission" type="button">Request commission</button></div>
+      <div id="shelfview">
+        <div id="info" aria-live="polite"><h2></h2><p></p></div>
+        <div id="hang"><div id="disc"></div><button id="canvas" type="button" aria-label="View this painting full size"><img alt=""></button></div>
+        <div id="shelf" role="group" aria-label="Paintings on the shelf"></div>
+        <div id="plank" aria-hidden="true"></div>
+      </div>
+      <div id="wallview" hidden></div>
+    </section>
+    <header id="bar" class="off">
+      <button id="up" type="button">Climb out</button>
+      <div id="view" role="group" aria-label="Where to go"><button type="button" data-v="museum">Museum</button><button type="button" data-v="shelf">Shop</button><button type="button" data-v="wall">See all</button></div>
+      <button id="cartbtn" type="button">Cart <span>0</span></button>
+    </header>
+    <canvas id="vortex" aria-hidden="true" hidden></canvas>
+  </div>
+</main>
+<dialog id="big" aria-label="Painting, full size"><img alt=""><button type="button">Close</button></dialog>
+<dialog id="cart" class="sheet" aria-labelledby="carth"><h2 id="carth">Your cart</h2><ul></ul>
+  <form method="dialog"><p class="none">Nothing in here yet. Pick a painting from the shelf and press Add to cart.</p>
+    <div class="some"><label>Your name<input name="name" autocomplete="name"></label><label>Email<input name="email" type="email" autocomplete="email"></label><label>Anything to add<textarea name="note" rows="3" placeholder="Delivery country, questions about size"></textarea></label>
+    <p class="note">Card payment isn't switched on yet. This makes an order request to send to the artist.</p><button class="main" type="button">Make order request</button></div>
+    <div class="out" hidden><textarea readonly rows="7" aria-label="Your request"></textarea><button type="button" class="copy">Copy request</button></div></form><button class="shut" type="button">Close</button></dialog>
+<dialog id="ask" class="sheet" aria-labelledby="askh"><h2 id="askh">Request a commission</h2>
+  <form method="dialog"><label>In the style of<select name="like"><option value="">Something completely new</option></select></label><label>What should it show?<textarea name="idea" rows="4" required placeholder="A person, a mood, colours you love"></textarea></label><label>Rough size<input name="size" placeholder="For example 50 by 70 cm"></label><label>Your name<input name="name" autocomplete="name"></label><label>Email<input name="email" type="email" autocomplete="email"></label>
+    <button class="main" type="button">Make commission request</button>
+    <div class="out" hidden><textarea readonly rows="7" aria-label="Your request"></textarea><button type="button" class="copy">Copy request</button></div></form><button class="shut" type="button">Close</button></dialog>
+<script src="faces.js"></script><script src="app.js"></script><script src="layout.js"></script>
+</body>
+</html>
