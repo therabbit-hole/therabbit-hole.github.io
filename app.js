@@ -25,6 +25,7 @@ const SHAPE=['..XX.O','.XXXX.','XXXXXO','OXXXX.','..XXXX','.OXXX.'].join('');
 const faces=Object.keys(FACES).map(Number).filter(k=>k!==10&&k!==12),collage=$('#collage'),tiles=[];
 let showing=0;let base=13;                                               // the theme of a first visit; after that, the last one picked
 try{const k=+localStorage.getItem('rabbithole-theme');if(P[k-1])base=k}catch{}
+let slid=false;                                                          // true while (and just after) a finger has run across the squares, so letting go is not a press
 const has=(k,c)=>FACES[k][c]==='1';
 function skin(el,k,c){
   if(k<0){el.style.background=P[-k-1].wall;return}
@@ -37,8 +38,17 @@ function skin(el,k,c){
   tiles.push(o);
   t.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'){o.over=true;flip(o,other(o))}});
   t.addEventListener('pointerleave',()=>{if(!o.over)return;o.over=false});
-  t.addEventListener('click',()=>reveal(o));
+  t.addEventListener('click',()=>{if(!slid)reveal(o)});
 });
+// a finger run across the squares turns each one it passes, like the mouse does
+let finger=null;
+const under=(x,y)=>{const q=collage.getBoundingClientRect(),i=Math.floor((x-q.left)/q.width*6),j=Math.floor((y-q.top)/q.height*6);return i<0||j<0||i>5||j>5?null:tiles.find(o=>o.c===j*6+i)||null};
+function touchTile(o){if(o===finger.on)return;if(finger.on)finger.on.over=false;finger.on=o;if(o){o.over=true;flip(o,other(o))}}
+collage.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'||!e.isPrimary)return;slid=false;finger={id:e.pointerId,x:e.clientX,y:e.clientY,on:null}});
+addEventListener('pointermove',e=>{
+  if(!finger||e.pointerId!==finger.id)return;const dx=e.clientX-finger.x,dy=e.clientY-finger.y,d=Math.hypot(dx,dy);if(!slid&&d<10)return;
+  slid=true;const n=Math.max(1,Math.ceil(d/12));for(let i=0;i<=n;i++)touchTile(under(finger.x+dx*i/n,finger.y+dy*i/n));finger.x=e.clientX;finger.y=e.clientY});   // steps in between, so a quick finger skips none
+['pointerup','pointercancel'].forEach(t=>addEventListener(t,e=>{if(finger&&e.pointerId===finger.id){if(finger.on)finger.on.over=false;finger=null;setTimeout(()=>slid=false,60)}}));
 // any painting that lines up here, but not the one already showing or one beside it, so the collage stays mixed
 function choose(o){
   if(o.flat)return -(rnd(P).n);
@@ -141,7 +151,7 @@ function show(v){
 $('#view').onclick=async e=>{const v=e.target.dataset.v;if(!v||v===place)return;if(v==='museum'&&!await openMuseum())return;const first=v==='museum'&&!hall.dataset.seen;show(v);if(first){hall.dataset.seen=1;Museum.arrive()}};
 hole.onclick=$('#fallbtn').onclick=fallIn;$('#up').onclick=climbOut;
 hero.addEventListener('wheel',e=>{if(e.deltaY>12)fallIn()},{passive:true});
-let ty=0;hero.addEventListener('touchstart',e=>ty=e.touches[0].clientY,{passive:true});hero.addEventListener('touchend',e=>{if(ty-e.changedTouches[0].clientY>70)fallIn()},{passive:true});
+let ty=0;hero.addEventListener('touchstart',e=>ty=e.target.closest('#collage')?-1e4:e.touches[0].clientY,{passive:true});hero.addEventListener('touchend',e=>{if(ty-e.changedTouches[0].clientY>70)fallIn()},{passive:true});
 
 /* ---------- vortex: the page spirals into the hole, then the next place opens ---------- */
 const vx=$('#vortex'),vc=vx.getContext('2d'),swirls=[];

@@ -21,7 +21,7 @@ h1 u{display:inline-block;text-decoration:none}
 h1 b{display:block;width:max-content;font:italic 700 calc(.58em*var(--hs,1))/.86 'Bodoni Moda',Georgia,serif;letter-spacing:-.01em;margin-left:.04em}
 #vortex{position:absolute;inset:0;width:100%;height:100%;z-index:7}
 #collage{position:absolute;right:calc(4vw + var(--t)*3 - var(--t)*3*var(--cs,1));top:50%;width:calc(var(--t)*6*var(--cs,1));height:calc(var(--t)*6*var(--cs,1));transform:translateY(-50%);display:grid;grid-template-columns:repeat(6,1fr)}
-.tile{position:relative;perspective:700px;touch-action:manipulation}
+.tile{position:relative;perspective:700px;touch-action:none}
 .tile>div{position:absolute;inset:0;transform-style:preserve-3d}
 .tile span{position:absolute;inset:-.6px;backface-visibility:hidden;background-size:600% 600%}
 .tile span+span{transform:rotateY(180deg)}
@@ -29,7 +29,7 @@ h1 b{display:block;width:max-content;font:italic 700 calc(.58em*var(--hs,1))/.86
 #herofoot{position:absolute;left:calc(4vw + 19vmin);bottom:6vh;max-width:21em;z-index:2}
 #fallbtn{margin-top:18px;padding:16px 26px;background:var(--heroink);color:var(--hero);transition:background .7s,color .7s}
 
-#collage{z-index:1;outline-offset:10px}
+#collage{z-index:1;outline-offset:10px;touch-action:none}
 .tile{transition:opacity .3s,transform .45s var(--ease);transition-delay:var(--d,0ms)}
 .falling .tile,.falling #fallbtn,.falling #editbtn{transition:none}.falling .tile,.falling .bit{will-change:transform}
 .away{pointer-events:none}.away .tile{opacity:0;transform:perspective(700px) rotateY(90deg)}
@@ -118,7 +118,7 @@ h2{white-space:nowrap;font:400 clamp(44px,6vw,100px)/1 var(--display);letter-spa
 #capbuy{min-height:32px;padding:0;font-size:14px;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1.5px}
 /* squarer windows have no free corner, so the box becomes a slim strip under the painting */
 @media (min-width:761px) and (max-aspect-ratio:3/2),(min-width:761px) and (max-width:900px){#cap{bottom:12px;width:auto;max-width:calc(92vw - 250px);padding:6px 12px;font-size:13px;display:flex;align-items:center;gap:14px}#cap h2{margin:0;font-size:17px;white-space:nowrap}#cap p{line-height:1.2}#capbuy{flex:none}#walk{bottom:12px}}
-#hint{position:absolute;z-index:1;left:4vw;bottom:36px;max-width:30em;transition:opacity .4s}#hint.off{opacity:0}
+#hint{position:absolute;z-index:1;left:4vw;bottom:36px;max-width:30em;transition:opacity .4s}#hint.off{opacity:0}#hint .touch{display:none}
 #walk{position:absolute;z-index:2;right:4vw;bottom:24px;display:flex;background:#fff;color:#241a33}
 #walk button{min-height:46px;padding:0 18px}
 #lights:not(:focus-visible){position:absolute;width:1px;height:1px;min-height:0;padding:0;overflow:hidden;clip-path:inset(50%)}   /* the switch is on the wall; this one is for keyboards and screen readers */
@@ -154,16 +154,16 @@ dialog button{display:block;margin:10px auto 0;padding:12px 20px}
 
 @media (max-width:760px){
   header{padding:12px 4vw}header button{font-size:15px}#view{gap:0}#view button{padding:12px 10px}
-  #cap{bottom:76px;width:auto;right:4vw;padding:7px 12px 8px;font-size:13px;display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:12px}#cap p{grid-column:1/-1;grid-row:2}#cap h2{font-size:17px;margin:0}#capbuy{grid-column:2;grid-row:1}#hint{bottom:82px;right:4vw;font-size:14px}
+  #cap{bottom:76px;width:auto;right:4vw;padding:7px 12px 8px;font-size:13px;display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:12px}#cap p{grid-column:1/-1;grid-row:2}#cap h2{font-size:17px;margin:0}#capbuy{grid-column:2;grid-row:1}#hint{bottom:82px;right:4vw;font-size:15px;text-align:center}#hint .touch{display:inline}#hint .wide{display:none}
   #walk{left:4vw}#walk button{flex:1 1 auto;padding:0 10px;white-space:nowrap}
   #buy{left:4vw;right:auto;top:64px;flex-direction:row}#buy button{min-height:38px;padding:0 12px}
   #lamp{right:4vw;left:4vw;width:auto;bottom:82px}
-  #hero{--t:min(15.4vw,8.4vh)}
+  #hero{--t:min(11vw,5.8vh)}
   h1{font-size:calc(min(23vw,15vh)*var(--ts,1));top:4vh}
-  #collage{right:50%;top:auto;bottom:22vh;transform:translateX(50%)}
+  #collage{right:50%;top:auto;bottom:24vh;transform:translateX(50%)}
   #hero{--u:1.7vmin}
   #pane{left:4vw;right:4vw;width:auto;bottom:8px;padding:0 14px 6px;font-size:14px}#pane p{display:none}#pane header{margin:0 -14px 6px}#editbtn{top:10px}
-  #whole{--h:min(52vh,88vw / var(--ratio));right:50%;top:auto;bottom:calc(22vh + var(--t)*3);transform:translate(50%,50%)}
+  #whole{--h:min(43vh,66vw / var(--ratio));right:50%;top:auto;bottom:calc(24vh + var(--t)*3);transform:translate(50%,50%)}
   .bit.bl,.bit.br,.bit.bm{bottom:12.5vh}.bit.bm{left:36%}.bit.t,.bit.t2,.bit.tr{top:27%}.bit.t{left:20%}.bit.l{top:34%}.bit.r{top:30%}
   .a{left:26%;top:32%}.b{left:80%;top:83%}.c{left:9%;top:43%}.d{left:62%;top:30%}.e{left:90%;top:33%}.f{left:93%;top:70%}.h{left:34%;top:83%}.i{left:88%;top:44%}.j{left:46%;top:31%}.k{left:8%;top:60%}.m{left:9%;top:72%}
   #herofoot{bottom:0;left:0;right:0;padding:12px 4vw 3vh;background:var(--hero);transition:background .7s;max-width:none;display:flex;gap:16px;align-items:center;font-size:15px}
