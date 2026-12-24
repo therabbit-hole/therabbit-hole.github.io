@@ -122,7 +122,7 @@ function portal(r,here=PORTAL){
   const P=[];for(let i=0;i<=40;i++){const t=i/40;P.push(new THREE.Vector2(.1+1.62*(1-t)**1.7,-.02-t**1.7*7))}
   const g=new THREE.LatheGeometry(P,72),p=g.attributes.position,u=g.attributes.uv,shade=[];for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),d=Math.hypot(x,z)||1,q=Math.max(0,(d-.1)/1.62),k=.03+.45*q**1.5,w=-3.4*(1-q),X=x/d*Math.cos(w)-z/d*Math.sin(w),Z=x/d*Math.sin(w)+z/d*Math.cos(w),s=.015+.985*q**1.7;u.setXY(i,.5+X*k,.5+Z*k);shade.push(s,s*.95,s)}
   g.setAttribute('color',new THREE.Float32BufferAttribute(shade,3));
-  const o=new THREE.Group();o.position.set(here.x,here.y,here.z);o.rotation.x=-Math.PI/2;o.scale.setScalar(here.r/1.66);if(here.deep)o.scale.y=here.deep/7;r.world.add(o);
+  const o=new THREE.Group();o.position.set(here.x,here.y,here.z);o.rotation.x=-Math.PI/2;o.scale.setScalar(here.r/1.66);if(here.deep)o.scale.y=here.deep/7;r.world.add(o);here.tube=o;
   const swirl=r.add(g,new THREE.MeshBasicMaterial({map:tex('img/disc-03.jpg'),vertexColors:true,side:THREE.DoubleSide}),0,0,0,0,o);swirl.name='swirl';
   r.add(new THREE.CylinderGeometry(.6,.6,.01,24),flat('#1b0a14'),0,-6.9,0,0,o);
   const hit=r.add(new THREE.CircleGeometry(here.r,32),new THREE.MeshBasicMaterial({visible:false}),here.x+Math.sin(here.turn)*.03,here.y,here.z+Math.cos(here.turn)*.03,here.turn);hit.userData.portal=here;
@@ -186,7 +186,21 @@ function fit(p){const v=Math.tan(baseFov()*Math.PI/360),d=Math.max(p.H/2/v,p.W/2
 function visit(n){const p=room.pics.find(p=>p.n===n);if(!p)return;tour=[];lensTo=dolly=0;const f=fit(p);aim={p,yaw:Math.atan2(p.N.x,p.N.z),pitch:Math.atan2(p.cy-EYE,Math.hypot(f.x-p.x,f.z-p.z))};$('#hint').classList.add('off');sharpen(p);if(calm){pos.x=f.x;pos.z=f.z;path=[]}else path=route(room,pos,f)}
 function sharpen(p){if(p.sharp)return;p.sharp=true;TL.load(`img/full-${id(p.n)}.jpg`,t=>{t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;p.mat.map=t;p.mat.needsUpdate=true})}
 function hop(d){const o=room.order,i=o.indexOf(aim?aim.p.n:near>0?near:0);visit(o[i<0?(d>0?0:o.length-1):(i+d+o.length)%o.length])}
+/* the hole on the wall takes you: the camera is drawn into the swirl that is already there, turning with it, and stays inside until letGo() */
+let diving=null;
+function dive(p,inside){
+  const o=p.tube,sw=o.children[0],k0=o.scale.y,k1=o.scale.x,D=7*k1,a=cam.position.clone(),y0=cam.rotation.y,x0=cam.rotation.x,yaw1=y0+wrap(p.turn-y0),ix=-Math.sin(p.turn),iz=-Math.cos(p.turn),T=1500;
+  const gap=(p.x-a.x)*ix+(p.z-a.z)*iz,sx=a.x-(p.x-ix*gap),sz=a.z-(p.z-iz*gap),me=diving={o,sw,k0};let was=0,t=0,went=false;path=[];tour=[];aim=null;keys.clear();
+  const smooth=u=>{u=Math.max(0,Math.min(1,u));return u*u*(3-2*u)};
+  (function go(now){
+    if(diving!==me)return;const dt=was?Math.min(.12,(now-was)/1000):0;was=now;t+=dt*1000;const u=Math.min(1,t/T),late=Math.max(0,t-T)/1000,l=1-smooth(u/.6),f=u**2.3*(gap+D*.06)+late*D*.05;
+    cam.position.set(p.x-ix*(gap-f)+sx*l,p.y+(a.y-p.y)*l,p.z-iz*(gap-f)+sz*l);
+    cam.rotation.set(x0*l,yaw1+(y0-yaw1)*l,-(u**2.4*5.2+late*5.4));
+    o.scale.y=k0+(k1-k0)*smooth(u*1.4);sw.material.color.setScalar(1+1.6*u*u);room.tick.forEach(g=>g(dt));sw.rotation.y+=dt*(1+3*u);
+    gl.render(room.scene,cam);if(u===1&&!went){went=true;inside()}requestAnimationFrame(go)})(0)}
+function letGo(){if(!diving)return;const{o,sw,k0}=diving;diving=null;o.scale.y=k0;sw.material.color.setScalar(1);cam.rotation.z=0}
 function step(dt){
+  if(diving)return;
   const f=(keys.has('ArrowUp')||keys.has('w')?1:0)-(keys.has('ArrowDown')||keys.has('s')?1:0),t=(keys.has('ArrowLeft')?1:0)-(keys.has('ArrowRight')?1:0),s=(keys.has('d')?1:0)-(keys.has('a')?1:0);
   if(f||t||s){path=[];aim=null;tour=[];ty+=t*dt*1.9}
   let wx=(-Math.sin(yaw)*f+Math.cos(yaw)*s)*2.6,wz=(-Math.cos(yaw)*f-Math.sin(yaw)*s)*2.6;
@@ -205,7 +219,7 @@ function step(dt){
   bob+=sp*dt*5.2;const l=1-Math.exp(-dt*(tour.length?1.9:aim?3.6:12));yaw+=(ty-yaw)*l;pitch+=(tp-pitch)*l;
   let y=EYE+(calm?0:Math.sin(bob)*.018*Math.min(1,sp/2));
   for(const p of PORTALS){const d=Math.hypot(pos.x-p.at.x,pos.z-p.at.z);if(d>p.reach*1.7)p.armed=true;else if(p.armed&&d<p.reach&&Math.cos(yaw-p.turn)>.4&&-Math.sin(p.turn)*vx-Math.cos(p.turn)*vz>.15){   // only when you face it and walk in, never backwards
-    p.armed=false;path=[];keys.clear();hooks[p.go]?.()}}
+    p.armed=false;path=[];keys.clear();hooks[p.go]?.();if(diving)return}}
   cam.position.set(pos.x,y,pos.z);cam.rotation.x=pitch;cam.rotation.y=yaw;room.tick.forEach(f=>f(dt));shine(dt);
   let b=0,bd=3.4;for(const p of room.pics){const dx=pos.x-p.x,dz=pos.z-p.z,d=Math.hypot(dx,dz);if(d<bd+(aim&&aim.p===p?3:0)&&dx*p.N.x+dz*p.N.z>0&&Math.cos(yaw-Math.atan2(p.N.x,p.N.z))>.75){bd=d;b=p.n}}
   if(b!==near){near=b;$('#cap').classList.toggle('on',!!b);if(b){$('#cap h2').textContent='No. '+b;$('#cap p').textContent=TEXT[b-1];$('#hint').classList.add('off');sharpen(room.pics.find(p=>p.n===b))}$('#hint').style.visibility=b?'hidden':''}
@@ -239,8 +253,8 @@ addEventListener('keyup',e=>keys.delete(e.key.length===1?e.key.toLowerCase():e.k
 $('#next').onclick=()=>hop(1);$('#prev').onclick=()=>hop(-1);$('#capbuy').onclick=()=>hooks.buy?.(near);
 gl.compile(room.scene,cam);
 const at=V(0,0,0);
-window.Museum={SHOP,arrive,step,visit,setLights,openLamp,hooks,room,clear:(x,z,m)=>clear(room,x,z,m),gl,
+window.Museum={SHOP,PORTAL,dive,letGo,reaches:p=>!!Museum.portalOnScreen(p)&&sees(room,pos,p.from),arrive,step,visit,setLights,openLamp,hooks,room,clear:(x,z,m)=>clear(room,x,z,m),gl,
   get live(){return live},set live(v){if(live&&!v&&Math.hypot(pos.x-SHOP.at.x,pos.z-SHOP.at.z)<1){pos.set(-5.4,EYE,-4.9);path=[];aim=null;vx=vz=0}live=v;keys.clear();if(v)step(0)},
-  portalOnScreen(p=PORTAL){at.set(p.x,p.y,p.z).project(cam);return at.z<1&&Math.abs(at.x)<1&&Math.abs(at.y)<1?{x:(at.x+1)/2*innerWidth,y:(1-at.y)/2*innerHeight,r:Math.abs(at.set(p.x,p.y+p.r,p.z).project(cam).y*-.5+.5-(1-at.set(p.x,p.y,p.z).project(cam).y)/2)*innerHeight}:null},
+  portalOnScreen(p=PORTAL){at.set(p.x,p.y,p.z).project(cam);return at.z<1&&Math.abs(at.x)<1&&Math.abs(at.y)<1?{x:(at.x+1)/2*innerWidth,y:(1-at.y)/2*innerHeight}:null},
   get s(){return{fov:+cam.fov.toFixed(1),x:+pos.x.toFixed(2),z:+pos.z.toFixed(2),yaw:+yaw.toFixed(2),near,path:path.length,tour:tour.length}},
   look(x,z,a,p=0){pos.x=x;pos.z=z;yaw=ty=a;pitch=tp=p;path=[];aim=null;tour=[];step(0)}};

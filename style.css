@@ -115,7 +115,8 @@ h2{white-space:nowrap;font:400 clamp(44px,6vw,100px)/1 var(--display);letter-spa
 /* The museum */
 #museum{background:#2a1f17;color:#fff}
 #gl{position:absolute;inset:0;width:100%;height:100%;touch-action:none;outline:0;cursor:grab;-webkit-user-select:none;user-select:none}#gl:active{cursor:grabbing}
-#shards{position:absolute;inset:0;background:#2a1f17}#shards canvas{position:absolute;will-change:transform}
+#museum.behind{visibility:visible;opacity:1;transition:none}.through #museum.off:not(.behind){transition:none}.emerging{z-index:5;transition:none!important}   /* going through the hole in the wall */
+.through #bar,.through #hint,.through #cap,.through #walk,.through #lamp{opacity:0;visibility:hidden}#walk{transition:opacity .3s,visibility .3s}
 #museum:after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 55%,rgb(0 0 0/.38)),linear-gradient(rgb(0 0 0/.42),transparent 110px)}
 #cap{position:absolute;z-index:2;left:4vw;bottom:24px;width:210px;padding:9px 12px 10px;font-size:14px;line-height:1.3;background:#fff;color:#241a33;opacity:0;visibility:hidden;transition:opacity .4s,visibility .4s}#cap.on{opacity:1;visibility:visible}
 #cap h2{font-size:20px;margin-bottom:3px}
