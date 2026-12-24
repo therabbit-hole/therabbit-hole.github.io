@@ -55,16 +55,27 @@ const skin=name=>canvas(512,512,(x,w,h)=>{const o=LILY[name],R=rng(name.length*7
   x.lineWidth=1.4;for(let i=0;i<34;i++){const a=(i/33-.5);x.strokeStyle=k(o.vein,.16);x.beginPath();x.moveTo(W/2+a*70,h);x.bezierCurveTo(W/2+a*W*1.1,h*.7,W/2+a*W*1.1,h*.3,W/2+a*50,0);x.stroke()}
   if(o.spots)for(let i=0;i<o.spots[1];i++){const y=h*(.42+R()*.5),s=(R()+R()-1)*W*.3;x.fillStyle=k(o.spots[0],.5+R()*.4);x.beginPath();x.ellipse(W/2+s,y,2.2+R()*2.4,3+R()*4,0,0,TAU);x.fill()}
   x.fillStyle='#d3e29a';x.fillRect(W,h/2,w-W,h/2);x.fillStyle='#8a3410';x.fillRect(W,0,w-W,h/2)});
+/* ---------- touch: a tapped vase rocks on its foot, its flowers sway, and up to four petals come down ---------- */
+const MAXB=5,PETALS=4,touch={C:{value:[]},T:{value:[]},S:{value:[]},H:{value:[]}};   // C: x, z, foot, where the stems start. T: tilt x, tilt z, lift. S: sway x, sway z, tapped x, how far along it spreads. H: half width, half depth
+for(let i=0;i<MAXB;i++){touch.C.value.push(new THREE.Vector4());touch.T.value.push(V(0,0,0));touch.S.value.push(new THREE.Vector4(0,0,0,1));touch.H.value.push(new THREE.Vector2(0,0))}
+function sways(m,key){const was=m.onBeforeCompile;m.onBeforeCompile=(s,g)=>{was.call(m,s,g);Object.assign(s.uniforms,{tC:touch.C,tT:touch.T,tS:touch.S,tH:touch.H});
+  s.vertexShader=`uniform vec4 tC[${MAXB}];uniform vec3 tT[${MAXB}];uniform vec4 tS[${MAXB}];uniform vec2 tH[${MAXB}];\n`+s.vertexShader.replace('#include <project_vertex>',`vec4 mvPosition=vec4(transformed,1.);
+#ifdef USE_INSTANCING
+mvPosition=instanceMatrix*mvPosition;
+#endif
+for(int i=0;i<${MAXB};i++){vec2 d=mvPosition.xz-tC[i].xy;if(mvPosition.y>.3&&abs(d.x)<tH[i].x&&abs(d.y)<tH[i].y){float h=mvPosition.y-tC[i].z,k=max(0.,mvPosition.y-tC[i].w),q=(mvPosition.x-tS[i].z)/tS[i].w;
+mvPosition.xz+=tT[i].xy*h+tS[i].xy*k*(.5+k)*exp(-q*q);mvPosition.y+=tT[i].z-dot(tT[i].xy,d);break;}}
+mvPosition=modelViewMatrix*mvPosition;gl_Position=projectionMatrix*mvPosition;`)};m.customProgramCacheKey=()=>'sway-'+key;return m}
 let kit;
 function shared(env){if(kit)return kit;const m=(o)=>new THREE.MeshStandardMaterial({roughness:.55,envMap:env,side:THREE.DoubleSide,...o}),lit=t=>m({map:t,emissiveMap:t,emissive:'#ffffff',emissiveIntensity:.3});
   const leaf=(()=>{const p=[],u=[],ix=[];for(let j=0;j<=8;j++){const t=j/8,w=.13*Math.sin(PI*(.05+t*.95)**.75),y=t*.72-t*t*.34,x=t*.85;for(const s of[-1,0,1]){p.push(x,y+Math.abs(s)*w*.45,s*w);u.push(s*.5+.5,t)}if(j)for(let i=0;i<2;i++){const q=(j-1)*3+i;ix.push(q,q+3,q+1,q+1,q+3,q+4)}}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(u,2));g.setIndex(ix);g.computeVertexNormals();return g})();
   const bud=new THREE.LatheGeometry([[0,0],[.05,.04],[.1,.25],[.115,.5],[.09,.8],[.04,.97],[0,1]].map(a=>new THREE.Vector2(...a)),8);
   const paint=m({vertexColors:true,roughness:.6});paint.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=diffuseColor.rgb*.3;')};
-  const once={},make={redrose:()=>rose('#7d0214','#e01f38'),whiterose:()=>rose('#d9c08c','#fffcf3'),sunflower:()=>rays(17,.34,1,.12,['#e88a05','#ffcb1f'],['#2c1608','#54401a','#7a4312'],150),daisy:()=>rays(12,.26,1,.13,['#f3efe2','#ffffff'],['#d99a10','#f7c62c','#e8a413'],40)};
-  return kit={paint,make:k=>once[k]??=make[k](),leaf,bud,blooms:[[1.55,1],[1.15,20],[2.7,33],[.42,47],[-.46,61,0,1.15]].map(a=>lily(...a)),plain:[[1.55,1,1],[1.15,20,1],[2.7,33,1],[.42,47,1],[-.46,61,1,1.15]].map(a=>lily(...a)),tone:k=>once['skin-'+k]??=lit(skin(k)),get pink(){return this.tone('pink')},get white(){return this.tone('white')},green:m({vertexColors:true,roughness:.5,emissive:'#24451f',emissiveIntensity:.55}),petal:petal(.27,.5,3)}}
+  sways(paint,'paint');const once={},make={redrose:()=>rose('#7d0214','#e01f38'),whiterose:()=>rose('#d9c08c','#fffcf3'),sunflower:()=>rays(17,.34,1,.12,['#e88a05','#ffcb1f'],['#2c1608','#54401a','#7a4312'],150),daisy:()=>rays(12,.26,1,.13,['#f3efe2','#ffffff'],['#d99a10','#f7c62c','#e8a413'],40)};
+  return kit={paint,make:k=>once[k]??=make[k](),leaf,bud,blooms:[[1.55,1],[1.15,20],[2.7,33],[.42,47],[-.46,61,0,1.15]].map(a=>lily(...a)),plain:[[1.55,1,1],[1.15,20,1],[2.7,33,1],[.42,47,1],[-.46,61,1,1.15]].map(a=>lily(...a)),tone:k=>once['skin-'+k]??=sways(lit(skin(k)),'skin'),get pink(){return this.tone('pink')},get white(){return this.tone('white')},green:sways(m({vertexColors:true,roughness:.5,emissive:'#24451f',emissiveIntensity:.55}),'green'),petal:petal(.27,.5,3)}}
 
 /* ---------- collects every flower in a room, then makes a handful of meshes ---------- */
-export function decorate(r,name,{env,gilt,surface,soft,moody}){
+export function decorate(r,name,{env,gilt,surface,soft,moody,calm}){
   const K=shared(env),R=rng(name==='red'?11:47),sets={},fallen=[[],[]],green=new Bake(),M=new THREE.Matrix4(),Q=new THREE.Quaternion(),Q2=new THREE.Quaternion();
   const quiet=m=>{m.traverse(o=>o.raycast=()=>{});return m},put=(g,m,x=0,y=0,z=0,to=r.world)=>{const q=quiet(new THREE.Mesh(g,m));q.position.set(x,y,z);to.add(q);return q};
   const lathe=(pts,n=40)=>new THREE.LatheGeometry(pts.map(a=>new THREE.Vector2(...a)),n);
@@ -86,6 +97,10 @@ export function decorate(r,name,{env,gilt,surface,soft,moody}){
     if(!kinds||kinds[0].endsWith('lily'))for(let i=0;i<n*.4;i++){const a=R()*TAU,e=.3+R()*.7,d=V(Math.cos(a)*(1-e*.6),e,Math.sin(a)*(1-e*.6)).normalize(),p=V(x+d.x*rad*1.08,y+d.y*tall*1.1+.03,z+d.z*rad*1.08);bud(p,d,.13+R()*.04);stem(o.clone(),V(x+d.x*rad*.3,y+tall*.5,z+d.z*rad*.3),p,.005)}};
   const shadow=(x,z,w,d=w,o=.6)=>{const s=put(new THREE.PlaneGeometry(w,d).rotateX(-PI/2),new THREE.MeshBasicMaterial({map:soft,transparent:true,opacity:o,depthWrite:false}),x,.006,z,r.scene);s.renderOrder=3};
   const petals=(x,z,n,spread)=>{for(let i=0;i<n;i++){const a=R()*TAU,k=spread*(.55+R()*.6),s=.11+R()*.05;fallen[R()<.4?1:0].push(new THREE.Matrix4().compose(V(x+Math.cos(a)*k,.012,z+Math.sin(a)*k),Q.setFromEuler(new THREE.Euler(0,R()*TAU,-.75,'YXZ')),V(s,s,s)))}};
+  // everything that answers a tap: body is what rocks, foot the height it stands on, stems where the flowers start
+  const bunches=[],answers=(body,x,z,foot,stems,w,d,top,wide)=>{const i=bunches.length;body.name='rocks'+i;touch.C.value[i].set(x,z,foot,stems);touch.H.value[i].set(w,d);
+    const hit=new THREE.Mesh(new THREE.BoxGeometry(wide?5.26:.8,top-foot,wide?.5:.8),new THREE.MeshBasicMaterial({visible:false}));hit.position.set(x,(top+foot)/2,z);hit.userData.bunch=i;r.world.add(hit);
+    bunches.push({i,x,z,wide,foot,flowers:[],down:0,duds:0,t:[0,0],tv:[0,0],s:[0,0],sv:[0,0],still:true})};
   const block=(x,z,t)=>r.segs.push([x,z,x,z,t]);
   const round=p=>new THREE.SplineCurve(p.map(a=>new THREE.Vector2(...a))).getPoints(44).map(q=>[Math.max(0,q.x),q.y]);
   const VASE=[[0,0],[.1,0],[.12,.02],[.18,.14],[.215,.28],[.2,.42],[.13,.54],[.085,.6],[.085,.66],[.12,.71],[.105,.71],[.07,.65],[.05,.6]];
@@ -95,7 +110,7 @@ export function decorate(r,name,{env,gilt,surface,soft,moody}){
     const stone=surface('tex/plaster.jpg',2,r.L,{tint:'#fffdf6'}),trim=surface('tex/plaster.jpg',3,r.L,{tint:'#fff8ea'}),dark=new THREE.MeshStandardMaterial({color:'#0f4433',roughness:.16,envMap:env,envMapIntensity:.85}),wine=new THREE.MeshStandardMaterial({color:'#5e1230',roughness:.4,envMap:env,envMapIntensity:.85}),cream=new THREE.MeshStandardMaterial({color:'#efe5d6',roughness:.2,envMap:env,envMapIntensity:.75}),bronze=gilt({color:'#b98d52',roughness:.32});
     const W=[[-7.95,-10,-7.95,13],[7.95,-10,7.95,13],[-8,-9.95,8,-9.95],[-8,12.95,8,12.95]];boxStrip(W,5.1,.2,.22,trim);boxStrip(W,4.95,.08,.12,trim);boxStrip([[1,3.78,8,3.78],[1,3.22,8,3.22]],5.1,.2,.16,trim);
     // flower bed under the title
-    put(new THREE.BoxGeometry(5.2,.4,.42),dark,4.5,.2,4.1);put(new THREE.BoxGeometry(5.26,.035,.48),bronze,4.5,.41,4.1);put(new THREE.BoxGeometry(5.1,.02,.36),new THREE.MeshBasicMaterial({color:'#1a100b'}),4.5,.425,4.1);
+    const bed=new THREE.Group();bed.position.set(4.5,0,4.1);r.world.add(bed);put(new THREE.BoxGeometry(5.2,.4,.42),dark,0,.2,0,bed);put(new THREE.BoxGeometry(5.26,.035,.48),bronze,0,.41,0,bed);put(new THREE.BoxGeometry(5.1,.02,.36),new THREE.MeshBasicMaterial({color:'#1a100b'}),0,.425,0,bed);answers(bed,4.5,4.1,0,.42,3.2,.8,1.95,true);
     // a loose, uneven crowd: lilies in every colour, from barely open to full bloom, with red and white roses between them
     const G=rng(2025),up=innerWidth<innerHeight?.84:1,tones=['pink','white','crimson','purple','blue','orange','redrose','whiterose'],set=[],crest=x=>.72+.2*Math.sin(x*2.3+.6)+.13*Math.sin(x*5.1+2);
     for(let i=0;i<1600&&set.length<58;i++){const x=2.05+G()*4.9,h=(.2+G()**.85*1.22)*Math.min(1,crest(x)+.12),s=.115+G()**1.6*.115+(h>.7?.02:0);
@@ -108,7 +123,7 @@ export function decorate(r,name,{env,gilt,surface,soft,moody}){
     for(let i=0;i<26;i++){const t=R()*TAU;leaf(V(2.05+R()*4.9,.43,4.02+R()*.16),V(Math.cos(t),.5,Math.sin(t)*.7).normalize(),.2+R()*.1)}
     r.segs.push([1.95,4.1,7.05,4.1,.24]);shadow(4.5,4.15,6.4,1.3,.7);petals(4.6,4.6,5,.5);
     // plinths
-    for(const[x,z,kinds]of[[-7.35,-9.35,['redrose','redrose','whiterose']],[7.35,-9.35,['sunflower','sunflower','daisy']],[-7.4,5.4,['whiterose','redrose']],[7.35,2.6,['pinklily','whitelily','whiterose']]]){put(new THREE.BoxGeometry(.46,.92,.46),wine,x,.46,z);put(lathe(round(VASE).map(([a,b])=>[a*.82,b*.82]),48),dark,x,.92,z);bunch(x,1.49,z,kinds[0]==='sunflower'?8:10,.3,.42,{size:.165,kinds});shadow(x,z,1.15);block(x,z,.33)}
+    for(const[x,z,kinds]of[[-7.35,-9.35,['redrose','redrose','whiterose']],[7.35,-9.35,['sunflower','sunflower','daisy']],[-7.4,5.4,['whiterose','redrose']],[7.35,2.6,['pinklily','whitelily','whiterose']]]){put(new THREE.BoxGeometry(.46,.92,.46),wine,x,.46,z);answers(put(lathe(round(VASE).map(([a,b])=>[a*.82,b*.82]),48),dark,x,.92,z),x,z,.92,1.5,.9,.7,2.15);bunch(x,1.49,z,kinds[0]==='sunflower'?8:10,.3,.42,{size:.165,kinds});shadow(x,z,1.15);block(x,z,.33)}
     // glass ceiling panels
     const day=moody(new THREE.MeshBasicMaterial({map:canvas(256,256,(x,w,h)=>{const g=x.createRadialGradient(128,128,20,128,128,190);g.addColorStop(0,'#fffaf0');g.addColorStop(1,'#ecdcc0');x.fillStyle=g;x.fillRect(0,0,w,h)})})),bar=new THREE.MeshBasicMaterial({color:'#4b3a2a'});
     for(const[x,z,nx,nz]of[[-1.6,6.6,5,3],[2.9,-4.9,4,4],[-4,-6.1,5,2]]){for(let i=0;i<nx;i++)for(let j=0;j<nz;j++)put(new THREE.PlaneGeometry(.95,.95).rotateX(PI/2),day,x+(i-(nx-1)/2),5.19,z+(j-(nz-1)/2));
@@ -118,5 +133,32 @@ export function decorate(r,name,{env,gilt,surface,soft,moody}){
   for(const k in more){const s=more[k],m=quiet(new THREE.InstancedMesh(K.make(k),K.paint,s.length));s.forEach((q,j)=>m.setMatrixAt(j,q));r.world.add(m)}
   fallen.forEach((s,i)=>{if(!s.length)return;const m=quiet(new THREE.InstancedMesh(K.petal,i?K.white:K.pink,s.length));s.forEach((q,j)=>m.setMatrixAt(j,q));r.scene.add(m);m.renderOrder=4});
   put(green.geo(),K.green);
+  {
+    const at=V(0,0,0),yellow=new THREE.MeshStandardMaterial({color:'#ffc21c',roughness:.6,envMap:env,side:THREE.DoubleSide}),coat={redrose:'crimson',whiterose:'white',daisy:'white'};
+    for(const[all,name]of[[sets,k=>k.slice(0,-1)],[more,k=>k]])for(const k in all)for(const q of all[k]){at.setFromMatrixPosition(q);const b=bunches.find(b=>Math.abs(at.x-b.x)<(b.wide?3.2:.9)&&Math.abs(at.z-b.z)<(b.wide?.8:.7));b?.flowers.push({p:at.clone(),tone:name(k)})}
+    for(const b of bunches)for(let j=0;j<PETALS;j++){const q=put(K.petal,yellow);q.name=`petal${b.i}-${j}`;q.visible=false;q.renderOrder=4}
+    const copies={},both=n=>copies[n]??=r.scene.getObjectsByProperty('name',n);       // the thing itself and its reflection
+    const falling=[],any=(a,b)=>a+Math.random()*(b-a);
+    const drop=(b,p)=>{const near=[...b.flowers].sort((m,n)=>m.p.distanceToSquared(p)-n.p.distanceToSquared(p)).slice(0,4),f=near[Math.random()*near.length|0];if(!f)return;const j=b.down++,to=V(0,.012,0);
+      if(b.wide){for(let k=0;k<12;k++){to.set(Math.max(2,Math.min(7,f.p.x+any(-.3,.3))),.012,any(4.5,4.95));if(!b.lying?.some(q=>q.distanceTo(to)<.24))break}}
+      else{const a=Math.atan2(-b.z,-b.x)+(j-1.5)*.5+any(-.12,.12),k=any(.42,.62);to.set(b.x+Math.cos(a)*k,.012,b.z+Math.sin(a)*k)}
+      (b.lying??=[]).push(to);const q=both(`petal${b.i}-${j}`),s=any(.12,.16);q.forEach(m=>{m.material=f.tone==='sunflower'?yellow:K.tone(coat[f.tone]||f.tone);m.scale.setScalar(s);m.visible=true});
+      falling.push({q,from:f.p.clone(),to,t:calm?1:0,time:.5+f.p.y*any(.85,1.1),turn:any(0,TAU),spin:any(-2.5,2.5),ph:any(0,TAU)})};
+    const place=o=>{const t=o.t,l=1-t,out=1-l*l,w=Math.sin(o.ph+t*o.time*5.5);for(const m of o.q){m.position.set(o.from.x+(o.to.x-o.from.x)*out+w*.1*l*Math.min(1,t*5),o.from.y+(o.to.y-o.from.y)*t**1.25,o.from.z+(o.to.z-o.from.z)*out);m.rotation.set(Math.cos(o.ph+t*o.time*5.5)*.7*l,o.turn+o.spin*l,-.75+w*.8*l,'YXZ')}};
+    // p: where it was touched, (dx,dz): the way the finger pushes
+    r.poke=(i,p,dx,dz)=>{const b=bunches[i],k=calm?.15:1,push=b.wide?.14:any(.75,1),side=any(-.45,.45);b.still=false;
+      const tx=b.wide?(p.x<b.x?-1:1)*push:(dx-dz*side)*push,tz=b.wide?0:(dz+dx*side)*push;b.tv[0]+=tx*k;b.tv[1]+=tz*k;const m=Math.hypot(...b.tv),most=b.wide?.22:1.3;if(m>most)b.tv=b.tv.map(v=>v*most/m);
+      b.sv[0]+=(b.wide?any(1.1,1.6)*(Math.random()<.5?-1:1):dx*.9)*k;b.sv[1]+=(b.wide?.25:dz*.9)*k;const n=Math.hypot(...b.sv);if(n>2)b.sv=b.sv.map(v=>v*2/n);
+      const S=touch.S.value[i];S.z=b.wide?p.x:b.x;S.w=b.wide?.75:9;
+      if(b.down<PETALS&&(b.duds||Math.random()<.6)){b.duds=0;drop(b,p)}else b.duds=1};
+    r.bunches=bunches;
+    r.tick.push(dt=>{
+      for(const b of bunches){if(b.still)continue;let e=0;const n=Math.max(1,Math.ceil(dt/.012)),h=dt/n;
+        for(let j=0;j<n;j++)for(const a of[0,1]){b.tv[a]+=(-(b.wide?260:110)*b.t[a]-(b.wide?5:2.4)*b.tv[a])*h;b.t[a]+=b.tv[a]*h;b.sv[a]+=(-52*b.s[a]-2*b.sv[a])*h;b.s[a]+=b.sv[a]*h}
+        for(const a of[0,1])e+=Math.abs(b.t[a])+Math.abs(b.tv[a])*.1+Math.abs(b.s[a])+Math.abs(b.sv[a])*.1;if(e<.0008){b.still=true;b.t=[0,0];b.tv=[0,0];b.s=[0,0];b.sv=[0,0]}
+        const lift=Math.hypot(...b.t)*(b.wide?2.6:.09);touch.T.value[b.i].set(b.t[0],b.t[1],lift);const S=touch.S.value[b.i];S.x=b.s[0];S.y=b.s[1];
+        for(const m of both('rocks'+b.i)){m.rotation.set(b.t[1],0,-b.t[0]);m.position.y=b.foot+lift}}
+      for(let j=falling.length;j--;){const o=falling[j];o.t=Math.min(1,o.t+dt/o.time);place(o);if(o.t===1)falling.splice(j,1)}});
+  }
   r.plain=K.plain;
 }

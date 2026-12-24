@@ -169,7 +169,7 @@ museum(){
   const k=black(),glow=flat('#fff1d4');r.pics.forEach(p=>{const x=p.x+p.N.x*1.75,z=p.z+p.N.z*1.75,g=new THREE.Group();g.position.set(x,4.78,z);g.rotation.y=p.a;r.world.add(g);r.add(new THREE.BoxGeometry(1.7,.045,.045),k,0,.16,0,0,g);
     const c=r.add(new THREE.CylinderGeometry(.065,.075,.24,20),k,0,0,0,0,g);c.rotation.x=.52;const d=r.add(new THREE.CircleGeometry(.06,20).rotateX(q),glow,0,-.122,0,0,c)});
   const lea=flat('#5b2a18'),leg=black();for(const[x,z]of[[-3.6,2.6],[3.6,-6]]){r.add(new THREE.BoxGeometry(2,.12,.55),lea,x,.44,z);r.add(new THREE.BoxGeometry(1.8,.38,.06),leg,x,.19,z);r.segs.push([x-1,z,x+1,z,.28])}
-  portal(r);portal(r,SHOP);r.switch(-8,1.45,4.3,Math.PI/2,false,1.5);decorate(r,'museum',{env,gilt,surface,soft,moody});
+  portal(r);portal(r,SHOP);r.switch(-8,1.45,4.3,Math.PI/2,false,1.5);decorate(r,'museum',{env,gilt,surface,soft,moody,calm});
   r.order=[1,6,9,8,13,4,2,5,7,12,11,3,10];return r.finish()}};
 
 /* ---------- moving ---------- */
@@ -229,6 +229,7 @@ canvas.addEventListener('pointerup',e=>{fingers.delete(e.pointerId);gap=0;const 
   const h=touched(e);
   const fl=ray.ray.intersectPlane(new THREE.Plane(V(0,1,0),0),V(0,0,0)),fd=fl?fl.distanceTo(cam.position):1e9;
   if(h?.object.userData.sw){openLamp(true);return}
+  if(h?.object.userData.bunch!==undefined){const dx=h.point.x-cam.position.x,dz=h.point.z-cam.position.z,d=Math.hypot(dx,dz)||1;room.poke(h.object.userData.bunch,h.point,dx/d,dz/d);return}
   const way=h?.object.userData.portal;if(way){lensTo=dolly=0;aim={p:{},yaw:way.turn,pitch:way===SHOP?0:.06};path=route(room,pos,way.from);path.push(way.at);way.armed=true;$('#hint').classList.add('off');return}
   if(h&&h.distance<fd-.02){const p=room.pics.find(p=>Math.hypot(p.x-h.point.x,p.z-h.point.z)<p.W/2+.12&&Math.abs(h.point.y-p.cy)<p.H/2+.1&&(cam.position.x-p.x)*p.N.x+(cam.position.z-p.z)*p.N.z>0);if(p)visit(p.n);return}
   if(fl&&fd<40){aim=null;lensTo=dolly=0;const g={x:fl.x,z:fl.z};push(room,g);path=route(room,pos,g);$('#hint').classList.add('off')}});
