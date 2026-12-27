@@ -146,12 +146,34 @@ function show(v){
   set(hero,v==='hero');set(hall,v==='museum');set(room,shop);set(bar,v!=='hero');
   document.querySelectorAll('#view button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));
   if(shop){$('#shelfview').hidden=v!=='shelf';$('#buy').hidden=v!=='shelf';$('#wallview').hidden=v!=='wall'}
-  if(window.Museum)Museum.live=v==='museum';barColour();
+  if(window.Museum)Museum.live=v==='museum';barColour();if(v==='museum'&&Tune.song.paused)Tune.show();Tune.update();
 }
 $('#view').onclick=async e=>{const v=e.target.dataset.v;if(!v||v===place)return;if(v==='museum'&&!await openMuseum())return;const first=v==='museum'&&!hall.dataset.seen;show(v);if(first){hall.dataset.seen=1;Museum.arrive()}};
 hole.onclick=$('#fallbtn').onclick=fallIn;$('#up').onclick=climbOut;
 hero.addEventListener('wheel',e=>{if(e.deltaY>12)fallIn()},{passive:true});
 let ty=0;hero.addEventListener('touchstart',e=>ty=e.target.closest('#collage')?-1e4:e.touches[0].clientY,{passive:true});hero.addEventListener('touchend',e=>{if(ty-e.changedTouches[0].clientY>70)fallIn()},{passive:true});
+
+/* ---------- museum music: plays only in the museum; if audio/museum.mp3 is missing the slider never shows ---------- */
+const Tune=(()=>{
+  const song=new Audio(),box=document.createElement('label'),MAX=.7;let ctx,gain,vol=40,rest;   // through a gain node, because iPhones ignore audio.volume
+  song.src='audio/museum.mp3';song.loop=true;song.preload='none';
+  try{const v=localStorage.getItem('rabbithole-volume');if(v!==null&&+v>=0&&+v<=100)vol=+v}catch{}
+  box.id='tune';box.hidden=true;box.innerHTML='<span>Music</span><input type="range" min="0" max="100" aria-label="Music volume">';hall.append(box);const dial=box.lastChild;dial.value=vol;
+  const label=()=>{dial.style.setProperty('--at',vol+'%');dial.setAttribute('aria-valuetext',vol?vol+'%':'Off');box.firstChild.textContent=vol?'Music':'Music off'};label();
+  const wanted=()=>place==='museum'&&vol>0&&!document.hidden;
+  song.addEventListener('loadedmetadata',()=>box.hidden=false);
+  function level(){if(gain)gain.gain.setTargetAtTime(wanted()?(vol/100)**2*MAX:0,ctx.currentTime,wanted()?.25:.12)}
+  function start(){                                                     // browsers only allow sound that starts from a press or a key
+    if(!vol||song.error)return;clearTimeout(rest);
+    if(!ctx){const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ctx=new A();gain=ctx.createGain();gain.gain.value=0;ctx.createMediaElementSource(song).connect(gain).connect(ctx.destination)}
+    if(ctx.state!=='running')ctx.resume().catch(()=>{});if(song.paused)song.play().catch(()=>{});level()}
+  function update(){clearTimeout(rest);if(wanted())return start();level();rest=setTimeout(function stop(){if(sucking)rest=setTimeout(stop,300);else if(!wanted())song.pause()},700)}
+  dial.addEventListener('input',()=>{vol=+dial.value;label();try{localStorage.setItem('rabbithole-volume',vol)}catch{}update()});
+  dial.addEventListener('pointerup',()=>setTimeout(()=>dial.blur()));   // so the arrow keys walk again afterwards
+  document.addEventListener('visibilitychange',update);
+  ['pointerup','click','keydown'].forEach(t=>addEventListener(t,()=>{if(wanted()&&(song.paused||ctx?.state!=='running'))start()},true));
+  return{start,update,song,show:()=>{if(!song.readyState&&!song.error){song.preload='metadata';song.load()}},get now(){return{vol,paused:song.paused,time:song.currentTime,gain:gain?.gain.value,ctx:ctx?.state}}}
+})();
 
 /* ---------- vortex: the page spirals into the hole, then the next place opens ---------- */
 const vx=$('#vortex'),vc=vx.getContext('2d'),swirls=[];
@@ -160,7 +182,7 @@ addEventListener('load',()=>[3,9,5,1,8,12,2].forEach((n,i)=>{          // soft-e
     x.drawImage(im,0,0,600,600);x.globalCompositeOperation='destination-in';const g=x.createRadialGradient(300,300,200,300,300,300);
     g.addColorStop(0,'#000');g.addColorStop(1,'#0000');x.fillStyle=g;x.fillRect(0,0,600,600);swirls[i]=c};im.src=`img/disc-${P[n-1].id}.jpg`}));
 function fallIn(){
-  if(sucking||place!=='hero')return;const h=hole.getBoundingClientRect(),hx=h.left+h.width/2,hy=h.top+h.height/2;let ok=null;openMuseum().then(v=>ok=v);
+  if(sucking||place!=='hero')return;const h=hole.getBoundingClientRect(),hx=h.left+h.width/2,hy=h.top+h.height/2;let ok=null;Tune.start();openMuseum().then(v=>ok=v);
   const bits=[...document.querySelectorAll('h1 u,.tile,.piece,.bit,#herofoot p,#fallbtn,#editbtn:not([hidden])')].map(el=>{const b=el.getBoundingClientRect(),dx=b.left+b.width/2-hx,dy=b.top+b.height/2-hy;
     return{el,dx,dy,k:+getComputedStyle(el).scale||1,r:Math.hypot(dx,dy),a:Math.atan2(dy,dx),spin:3+Math.random()*4}});
   hero.classList.add('falling');
