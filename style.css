@@ -143,12 +143,13 @@ h2{white-space:nowrap;font:400 clamp(44px,6vw,100px)/1 var(--display);letter-spa
 #tune{position:absolute;z-index:2;right:4vw;bottom:76px;display:flex;align-items:center;color:#fff;filter:drop-shadow(0 0 2px #0009);transition:opacity .3s,visibility .3s}#tune[hidden]{display:none}
 #tune button{width:36px;height:36px;padding:0;display:grid;place-items:center;opacity:.55;transition:opacity .2s}#tune:hover button,#tune.open button,#tune:focus-within button{opacity:1}
 #tune .no,#tune.mute .on{display:none}#tune.mute .no{display:inline}
-#tune input{-webkit-appearance:none;appearance:none;width:0;height:36px;margin:0;opacity:0;background:none;cursor:pointer;touch-action:none;transition:width .25s var(--ease),opacity .2s}#tune.open input,#tune input:focus-visible{width:76px;opacity:1}
+#tune input{color:inherit;-webkit-appearance:none;appearance:none;width:0;height:36px;margin:0;opacity:0;background:none;cursor:pointer;touch-action:none;transition:width .25s var(--ease),opacity .2s}#tune.open input,#tune input:focus-visible{width:76px;opacity:1}
+#hero #tune{z-index:3;top:14px;bottom:auto;color:var(--heroink);filter:none}#hero #editbtn:not([hidden])~#tune{right:calc(4vw + 104px)}#hero.falling #tune,.editing #tune{opacity:0;visibility:hidden}
 @media (hover:hover){#tune:hover input{width:76px;opacity:1}}
-#tune input::-webkit-slider-runnable-track{height:2px;background:linear-gradient(90deg,#fff var(--at),#ffffff66 var(--at))}
-#tune input::-moz-range-track{height:2px;background:linear-gradient(90deg,#fff var(--at),#ffffff66 var(--at))}
-#tune input::-webkit-slider-thumb{-webkit-appearance:none;width:8px;height:14px;margin-top:-6px;background:#fff}
-#tune input::-moz-range-thumb{width:8px;height:14px;border:0;border-radius:0;background:#fff}
+#tune input::-webkit-slider-runnable-track{height:2px;background:linear-gradient(90deg,currentColor var(--at),color-mix(in srgb,currentColor 40%,transparent) var(--at))}
+#tune input::-moz-range-track{height:2px;background:linear-gradient(90deg,currentColor var(--at),color-mix(in srgb,currentColor 40%,transparent) var(--at))}
+#tune input::-webkit-slider-thumb{-webkit-appearance:none;width:8px;height:14px;margin-top:-6px;background:currentColor}
+#tune input::-moz-range-thumb{width:8px;height:14px;border:0;border-radius:0;background:currentColor}
 dialog{border:0;padding:0;margin:auto;background:none;color:#fff;max-width:none;max-height:none}
 dialog::backdrop{background:#1b1022f2}
 dialog img{display:block;max-width:92vw;max-height:86vh}
@@ -171,7 +172,7 @@ dialog button{display:block;margin:10px auto 0;padding:12px 20px}
   #cap{bottom:76px;width:auto;right:4vw;padding:7px 12px 8px;font-size:13px;display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:12px}#cap p{grid-column:1/-1;grid-row:2}#cap h2{font-size:17px;margin:0}#capbuy{grid-column:2;grid-row:1}#hint{bottom:82px;right:4vw;font-size:15px;text-align:center}#hint .touch{display:inline}#hint .wide{display:none}
   #walk{left:4vw}#walk button{flex:1 1 auto;padding:0 10px;white-space:nowrap}
   #buy{left:4vw;right:auto;top:64px;flex-direction:row}#buy button{min-height:38px;padding:0 12px}
-  #tune{top:56px;right:calc(4vw - 6px);bottom:auto}#tune button{width:44px;height:44px}#tune input{height:44px}
+  #tune{top:56px;right:calc(4vw - 6px);bottom:auto}#hero #tune{top:10px}#tune button{width:44px;height:44px}#tune input{height:44px}
   #lamp{right:4vw;left:4vw;width:auto;bottom:82px}
   #hero{--t:min(11vw,5.8dvh)}
   h1{font-size:calc(min(23vw,15dvh)*var(--ts,1));top:4dvh}
