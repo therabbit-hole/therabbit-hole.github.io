@@ -183,7 +183,8 @@ const Tune=(()=>{
   dial.addEventListener('input',()=>{open();vol=+dial.value;label();try{localStorage.setItem('rabbithole-volume',vol)}catch{}if(vol)play(here());update()});
   dial.addEventListener('pointerup',()=>setTimeout(()=>dial.blur()));   // so the arrow keys walk again afterwards
   document.addEventListener('visibilitychange',update);
-  ['pointerdown','pointerup','touchend','click','keydown'].forEach(t=>addEventListener(t,()=>{const s=here();if(s&&wanted(s)&&(s.a.paused||ctx?.state!=='running'))play(s)},true));
+  // iPhones refuse sound until a finger lifts off the page, so listen for that and not for the finger landing
+  ['pointerup','touchend','click','keydown'].forEach(t=>addEventListener(t,()=>{const s=here();if(s&&wanted(s)&&(s.a.paused||ctx?.state!=='running'))play(s)},true));
   return{start:()=>play(songs.museum),update,songs,get now(){return{vol,ctx:ctx?.state,...Object.fromEntries(Object.values(songs).map(s=>[s.k,{paused:s.a.paused,time:s.a.currentTime,gain:s.gain?.gain.value}]))}}}
 })();
 

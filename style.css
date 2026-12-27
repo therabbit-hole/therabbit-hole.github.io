@@ -182,8 +182,8 @@ dialog button{display:block;margin:10px auto 0;padding:12px 20px}
   #whole{--h:min(43dvh,66vw / var(--ratio));right:50%;top:auto;bottom:calc(24dvh + var(--t)*3);transform:translate(50%,50%)}
   .bit.bl,.bit.br,.bit.bm{bottom:12.5dvh}.bit.bm{left:36%}.bit.t,.bit.t2,.bit.tr{top:27%}.bit.t{left:20%}.bit.l{top:34%}.bit.r{top:30%}
   .a{left:26%;top:32%}.b{left:80%;top:83%}.c{left:9%;top:43%}.d{left:62%;top:30%}.e{left:90%;top:33%}.f{left:93%;top:70%}.h{left:34%;top:83%}.i{left:88%;top:44%}.j{left:46%;top:31%}.k{left:8%;top:60%}.m{left:9%;top:72%}
-  #herofoot{bottom:0;left:0;right:0;padding:12px 4vw 3dvh;background:var(--hero);transition:background .7s;max-width:none;display:flex;gap:16px;align-items:center;font-size:15px}
-  #fallbtn{margin:0;flex:none;padding:15px 20px}
+  #herofoot{bottom:0;left:0;right:0;padding:12px 4vw calc(max(3dvh,env(safe-area-inset-bottom)) + 8px);background:var(--hero);transition:background .7s;max-width:none;display:flex;gap:8px;align-items:flex-end;font-size:min(15px,3.9vw)}#herofoot p{width:15.6em}
+  #fallbtn{margin:0 0 -12px;flex:none;padding:15px min(20px,5vw)}   /* level with the last line, right after the dots */
   #info{top:120px;width:auto;right:4vw;display:flex;gap:16px;align-items:center}
   #info p{margin:0;font-size:15px}
   h2{font-size:38px}
