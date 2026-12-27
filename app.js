@@ -155,11 +155,13 @@ let ty=0;hero.addEventListener('touchstart',e=>ty=e.target.closest('#collage')?-
 
 /* ---------- museum music: plays only in the museum; if audio/museum.mp3 is missing the slider never shows ---------- */
 const Tune=(()=>{
-  const song=new Audio(),box=document.createElement('label'),MAX=.7;let ctx,gain,vol=40,rest;   // through a gain node, because iPhones ignore audio.volume
+  const song=new Audio(),box=document.createElement('div'),MAX=.7;let ctx,gain,vol=40,rest;   // through a gain node, because iPhones ignore audio.volume
   song.src='audio/museum.mp3';song.loop=true;song.preload='none';
   try{const v=localStorage.getItem('rabbithole-volume');if(v!==null&&+v>=0&&+v<=100)vol=+v}catch{}
-  box.id='tune';box.hidden=true;box.innerHTML='<span>Music</span><input type="range" min="0" max="100" aria-label="Music volume">';hall.append(box);const dial=box.lastChild;dial.value=vol;
-  const label=()=>{dial.style.setProperty('--at',vol+'%');dial.setAttribute('aria-valuetext',vol?vol+'%':'Off');box.firstChild.textContent=vol?'Music':'Music off'};label();
+  box.id='tune';box.hidden=true;box.innerHTML='<input type="range" min="0" max="100" aria-label="Music volume"><button type="button" tabindex="-1" aria-hidden="true" title="Music volume"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="no" d="m17 9 5 6m0-6-5 6"/></svg></button>';hall.append(box);const dial=box.firstChild;dial.value=vol;
+  let shut;const open=(on=true)=>{clearTimeout(shut);box.classList.toggle('open',on);if(on)shut=setTimeout(()=>open(false),3000)};   // a tap slides it out; it tucks itself away again
+  box.lastChild.onclick=()=>open(!box.classList.contains('open'));
+  const label=()=>{dial.style.setProperty('--at',vol+'%');dial.setAttribute('aria-valuetext',vol?vol+'%':'Off');box.classList.toggle('mute',!vol)};label();
   const wanted=()=>place==='museum'&&vol>0&&!document.hidden;
   song.addEventListener('loadedmetadata',()=>box.hidden=false);
   function level(){if(gain)gain.gain.setTargetAtTime(wanted()?(vol/100)**2*MAX:0,ctx.currentTime,wanted()?.25:.12)}
@@ -168,7 +170,7 @@ const Tune=(()=>{
     if(!ctx){const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ctx=new A();gain=ctx.createGain();gain.gain.value=0;ctx.createMediaElementSource(song).connect(gain).connect(ctx.destination)}
     if(ctx.state!=='running')ctx.resume().catch(()=>{});if(song.paused)song.play().catch(()=>{});level()}
   function update(){clearTimeout(rest);if(wanted())return start();level();rest=setTimeout(function stop(){if(sucking)rest=setTimeout(stop,300);else if(!wanted())song.pause()},700)}
-  dial.addEventListener('input',()=>{vol=+dial.value;label();try{localStorage.setItem('rabbithole-volume',vol)}catch{}update()});
+  dial.addEventListener('input',()=>{open();vol=+dial.value;label();try{localStorage.setItem('rabbithole-volume',vol)}catch{}update()});
   dial.addEventListener('pointerup',()=>setTimeout(()=>dial.blur()));   // so the arrow keys walk again afterwards
   document.addEventListener('visibilitychange',update);
   ['pointerup','click','keydown'].forEach(t=>addEventListener(t,()=>{if(wanted()&&(song.paused||ctx?.state!=='running'))start()},true));
