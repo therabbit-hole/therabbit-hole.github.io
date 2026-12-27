@@ -166,21 +166,24 @@ const Tune=(()=>{
   const label=()=>{dial.style.setProperty('--at',vol+'%');dial.setAttribute('aria-valuetext',vol?vol+'%':'Off');box.classList.toggle('mute',!vol||!!songs[place]?.a.paused)};label();   // crossed out while nothing plays
   const wanted=s=>place===s.k&&vol>0&&!document.hidden,here=()=>songs[place],each=f=>Object.values(songs).forEach(f);
   each(s=>{s.a.addEventListener('loadedmetadata',()=>{if(s===here())box.hidden=false});s.a.addEventListener('play',label);s.a.addEventListener('pause',label)});
-  function level(){each(s=>s.gain?.gain.setTargetAtTime(wanted(s)?(vol/100)**2*MAX:0,ctx.currentTime,wanted(s)?.25:.12))}
+  const loud=s=>wanted(s)?(vol/100)**2*MAX:0;
+  function level(){each(s=>{if(s.gain)s.gain.gain.setTargetAtTime(loud(s),ctx.currentTime,wanted(s)?.25:.12);else s.a.volume=loud(s)})}
+  function greet(s){                                                    // on opening: play straight away where the browser lets a page do that; everywhere else the first press starts it (play)
+    if(!vol||s.a.error||!s.a.paused)return;s.a.volume=loud(s);s.a.play().catch(()=>{})}
   function play(s){                                                     // browsers only allow sound that starts from a press or a key
     if(!vol||!s||s.a.error)return;clearTimeout(s.rest);
     if(!ctx){const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ctx=new A()}
-    if(!s.gain){s.gain=ctx.createGain();s.gain.gain.value=0;ctx.createMediaElementSource(s.a).connect(s.gain).connect(ctx.destination)}
+    if(!s.gain){s.gain=ctx.createGain();s.gain.gain.value=s.a.paused?0:loud(s);s.a.volume=1;ctx.createMediaElementSource(s.a).connect(s.gain).connect(ctx.destination)}
     if(ctx.state!=='running')ctx.resume().catch(()=>{});if(s.a.paused)s.a.play().catch(()=>{});level()}
   function update(){
     const at=rooms[place],now=here();if(at&&box.parentNode!==at)at.append(box);
     if(now){box.hidden=!now.a.readyState;if(!now.a.readyState&&!now.a.error){now.a.preload='metadata';now.a.load()}}
-    label();if(ctx&&now&&wanted(now))play(now);level();
+    label();if(now&&wanted(now))ctx?play(now):greet(now);level();
     each(s=>{clearTimeout(s.rest);if(!wanted(s)&&!s.a.paused)s.rest=setTimeout(function stop(){if(sucking)s.rest=setTimeout(stop,300);else if(!wanted(s))s.a.pause()},700)})}
   dial.addEventListener('input',()=>{open();vol=+dial.value;label();try{localStorage.setItem('rabbithole-volume',vol)}catch{}if(vol)play(here());update()});
   dial.addEventListener('pointerup',()=>setTimeout(()=>dial.blur()));   // so the arrow keys walk again afterwards
   document.addEventListener('visibilitychange',update);
-  ['pointerup','click','keydown'].forEach(t=>addEventListener(t,()=>{const s=here();if(s&&wanted(s)&&(s.a.paused||ctx?.state!=='running'))play(s)},true));
+  ['pointerdown','pointerup','touchend','click','keydown'].forEach(t=>addEventListener(t,()=>{const s=here();if(s&&wanted(s)&&(s.a.paused||ctx?.state!=='running'))play(s)},true));
   return{start:()=>play(songs.museum),update,songs,get now(){return{vol,ctx:ctx?.state,...Object.fromEntries(Object.values(songs).map(s=>[s.k,{paused:s.a.paused,time:s.a.currentTime,gain:s.gain?.gain.value}]))}}}
 })();
 
