@@ -60,7 +60,7 @@ function shine(dt){if(mood.still)return;const e=1-Math.exp(-dt*9);mood.hue.value
   room.levers.forEach(l=>l.position.y=.03+(Math.min(1,(b<=1?(b-.1)/.9*.7:.7+(b-1)*.75))-.5)*.115);room.gems.forEach(g=>g.color.copy(mood.hue.value).lerp(CREAM,1-mood.amt.value))}
 
 /* ---------- surfaces: every wall and floor is lit per pixel by the picture lights ---------- */
-const MAXL=14;
+const MAXL=15;
 function surface(map,scale,L,o={}){
   const u={map:{value:tex(map,{rep:true})},scale:{value:scale},amb:{value:new THREE.Color(...L.amb)},warm:{value:new THREE.Color(...L.warm)},sp:{value:L.sp},st:{value:L.st},lo:{value:L.lo},hi:{value:L.hi},turn:{value:o.turn||0},alpha:{value:o.alpha||1},hue:mood.hue,amt:mood.amt,lit:{value:null},tk:{value:o.alpha?.55:1},cut:{value:V(...(o.cut||[0,0,-1]))},tint:{value:new THREE.Color(o.tint||'#fff')},fog:{value:new THREE.Color(L.fog||'#000')},fogK:{value:L.fogK||0}};
   u.lit=mood.lit;
@@ -161,7 +161,7 @@ museum(){
   r.floor=new THREE.Mesh(new THREE.PlaneGeometry(16.4,23.4).rotateX(-q).translate(0,0,1.5),surface('tex/herring.jpg',2.5,{...r.L,amb:[.72,.66,.6]},{alpha:.84,turn:Math.PI/4}));r.scene.add(r.floor);
   [[6,-6.4],[9,-4],[8,-1.6]].forEach(([n,x])=>r.hang(n,x,-2.5,0,1.5,1.8,{crest:true}));
   [[3,-5.6],[11,-2],[12,1.6],[7,5.2]].forEach(([n,x])=>r.hang(n,x,-10,0,1.8,1.85,{crest:n===11}));
-  [[4,.4],[2,-3.4],[5,-7.2]].forEach(([n,z])=>r.hang(n,8,z,-q,1.7,1.85));r.hang(1,-8,2.4,q,1.8,1.85);r.hang(10,-8,-6.4,q,1.6,1.8);r.hang(13,4.4,3.25,Math.PI,1.8,1.85);
+  [[4,.4],[2,-3.4],[5,-7.2]].forEach(([n,z])=>r.hang(n,8,z,-q,1.7,1.85));r.hang(1,-8,2.4,q,1.8,1.85);r.hang(14,-8,-.4,q,1.8,1.85);r.hang(10,-8,-6.4,q,1.6,1.8);r.hang(13,4.4,3.25,Math.PI,1.8,1.85);
   r.lamp(V(4.5,4.9,6.7),V(4.5,2.5,3.7),15);
   r.add(new THREE.PlaneGeometry(6.5,2.12),new THREE.MeshBasicMaterial({map:museumTitle('#fff'),color:'#0f3a2c',transparent:true,userData:{ink:new THREE.Color('#0f3a2c')}}),4.5,2.8,3.757);
   // on the shop wall, in the same hand as the line under the title
@@ -170,7 +170,7 @@ museum(){
     const c=r.add(new THREE.CylinderGeometry(.065,.075,.24,20),k,0,0,0,0,g);c.rotation.x=.52;const d=r.add(new THREE.CircleGeometry(.06,20).rotateX(q),glow,0,-.122,0,0,c)});
   const lea=flat('#5b2a18'),leg=black();for(const[x,z]of[[-3.6,2.6],[3.6,-6]]){r.add(new THREE.BoxGeometry(2,.12,.55),lea,x,.44,z);r.add(new THREE.BoxGeometry(1.8,.38,.06),leg,x,.19,z);r.segs.push([x-1,z,x+1,z,.28])}
   portal(r);portal(r,SHOP);r.switch(-8,1.45,4.3,Math.PI/2,false,1.5);decorate(r,'museum',{env,gilt,surface,soft,moody,calm});
-  r.order=[1,6,9,8,13,4,2,5,7,12,11,3,10];return r.finish()}};
+  r.order=[1,14,6,9,8,13,4,2,5,7,12,11,3,10];return r.finish()}};
 
 /* ---------- moving ---------- */
 let live=false,tour=[],hooks={};
