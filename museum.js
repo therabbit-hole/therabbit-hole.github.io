@@ -59,7 +59,7 @@ function shine(dt){if(mood.still)return;const e=1-Math.exp(-dt*9);mood.hue.value
   room.levers.forEach(l=>l.position.y=.03+(Math.min(1,(b<=1?(b-.1)/.9*.7:.7+(b-1)*.75))-.5)*.115);room.gems.forEach(g=>g.color.copy(mood.hue.value).lerp(CREAM,1-mood.amt.value))}
 
 /* ---------- surfaces: every wall and floor is lit per pixel by the picture lights ---------- */
-const MAXL=16;
+const MAXL=17;
 function surface(map,scale,L,o={}){
   const u={map:{value:tex(map,{rep:true})},scale:{value:scale},amb:{value:new THREE.Color(...L.amb)},warm:{value:new THREE.Color(...L.warm)},sp:{value:L.sp},st:{value:L.st},lo:{value:L.lo},hi:{value:L.hi},turn:{value:o.turn||0},alpha:{value:o.alpha||1},hue:mood.hue,amt:mood.amt,lit:{value:null},tk:{value:o.alpha?.55:1},cut:{value:V(...(o.cut||[0,0,-1]))},tint:{value:new THREE.Color(o.tint||'#fff')},fog:{value:new THREE.Color(L.fog||'#000')},fogK:{value:L.fogK||0}};
   u.lit=mood.lit;
@@ -80,12 +80,23 @@ function surface(map,scale,L,o={}){
 
 /* ---------- beside each painting: a printed label, and headphones on a hook under it ---------- */
 const LW=.42,LH=.578,labels={};
+const wrapped=(x,w)=>(t,f)=>{x.font=f;const out=[];for(const para of t.split('\n')){let l='';for(let word of para.split(/\s+/)){while(x.measureText(word).width>w&&word.length>1){let k=word.length;while(k>1&&x.measureText(word.slice(0,k)).width>w)k--;if(l){out.push(l);l=''}out.push(word.slice(0,k));word=word.slice(k)}const q=l?l+' '+word:word;if(x.measureText(q).width>w&&l){out.push(l);l=word}else l=q}out.push(l)}return out};
 function print(n){                                                      // the lettering shrinks until everything fits
-  const p=window.P[n-1],c=labels[n].image,x=c.getContext('2d'),w=c.width,h=c.height;x.clearRect(0,0,w,h);x.fillStyle='#fff';x.textBaseline='top';
-  const wrap=(t,f)=>{x.font=f;const out=[];for(const para of t.split('\n')){let l='';for(let word of para.split(/\s+/)){while(x.measureText(word).width>w&&word.length>1){let k=word.length;while(k>1&&x.measureText(word.slice(0,k)).width>w)k--;if(l){out.push(l);l=''}out.push(word.slice(0,k));word=word.slice(k)}const q=l?l+' '+word:word;if(x.measureText(q).width>w&&l){out.push(l);l=word}else l=q}out.push(l)}return out};
+  if(n===ABOUT.n)return printAbout();
+  const p=window.P[n-1],c=labels[n].image,x=c.getContext('2d'),w=c.width,h=c.height,wrap=wrapped(x,w);x.clearRect(0,0,w,h);x.fillStyle='#fff';x.textBaseline='top';
   for(let k=1;k>.2;k*=.94){const a=104*k,b=66*k,H=wrap(p.name||'No. '+n,`${a}px "Dela Gothic One"`),B=p.text?wrap(p.text,`600 ${b}px "Familjen Grotesk"`):[],small=p.name?b*1.5:0,all=small+H.length*a*1.16+b*.5+B.length*b*1.26;if(all>h)continue;
     let y=0;if(p.name){x.font=`600 ${b}px "Familjen Grotesk"`;x.fillText('No. '+n,0,0);y=small}x.font=`${a}px "Dela Gothic One"`;H.forEach(l=>{x.fillText(l,0,y);y+=a*1.16});y+=b*.5;x.font=`600 ${b}px "Familjen Grotesk"`;B.forEach(l=>{x.fillText(l,0,y);y+=b*1.26});break}
   labels[n].needsUpdate=true}
+const AW=3.4,AH=2.6;
+function printAbout(){                                                   // a big title with the text under it; the owner sees where to type while it is empty
+  const t=labels[ABOUT.n],c=t.image,x=c.getContext('2d'),w=c.width,h=c.height,wrap=wrapped(x,w),top=390;x.clearRect(0,0,w,h);x.fillStyle=x.strokeStyle='#fff';x.textBaseline='top';x.font='270px "Dela Gothic One"';x.letterSpacing='-5px';x.fillText('About me',0,20);x.letterSpacing='0px';
+  if(ABOUT.text)for(let b=112;b>24;b*=.95){const B=wrap(ABOUT.text,`600 ${b}px "Familjen Grotesk"`);if(B.length*b*1.32>h-top)continue;B.forEach((l,i)=>x.fillText(l,0,top+i*b*1.32));break}
+  else if(Words.mine){x.lineWidth=6;x.setLineDash([34,24]);x.strokeRect(6,top,w-12,620);x.font='600 104px "Familjen Grotesk"';x.fillText('Tap here to write about yourself',80,top+80)}
+  t.needsUpdate=true}
+function about(r,x,z,cy){
+  const c=document.createElement('canvas');c.width=2048;c.height=1566;const t=labels[ABOUT.n]=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;printAbout();const ink=new THREE.Color('#0f3a2c');
+  r.add(new THREE.PlaneGeometry(AW,AH),new THREE.MeshBasicMaterial({map:t,color:'#0f3a2c',transparent:true,userData:{ink}}),x,cy,z-.015,Math.PI).userData.label=ABOUT.n;
+  r.about={n:ABOUT.n,x,z,a:Math.PI,N:V(0,0,-1),side:0,W:AW,H:AH,cy};r.lamp(V(x,4.85,z-2.2),V(x,cy-.2,z),10)}
 const phonesM=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.42,metalness:.25,envMap:env,envMapIntensity:.75});
 const phonesG=(()=>{                                                   // one shape, hung by the middle of the band: the hook is the origin
   const P=[],N=[],C=[],put=(g,c,x=0,y=0,z=0,rz=0,ry=0)=>{const m=new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0,ry,rz)).setPosition(x,y,z);g=g.toNonIndexed().applyMatrix4(m);P.push(...g.attributes.position.array);N.push(...g.attributes.normal.array);c=new THREE.Color(c);for(let i=0;i<g.attributes.position.count;i++)C.push(c.r,c.g,c.b)};
@@ -192,6 +203,7 @@ museum(){
   const k=black(),glow=flat('#fff1d4');r.pics.forEach(p=>{const x=p.x+p.N.x*1.75,z=p.z+p.N.z*1.75,g=new THREE.Group();g.position.set(x,4.78,z);g.rotation.y=p.a;r.world.add(g);r.add(new THREE.BoxGeometry(1.7,.045,.045),k,0,.16,0,0,g);
     const c=r.add(new THREE.CylinderGeometry(.065,.075,.24,20),k,0,0,0,0,g);c.rotation.x=.52;const d=r.add(new THREE.CircleGeometry(.06,20).rotateX(q),glow,0,-.122,0,0,c)});
   const lea=flat('#5b2a18'),leg=black();for(const[x,z]of[[-3.6,2.6],[3.6,-6]]){r.add(new THREE.BoxGeometry(2,.12,.55),lea,x,.44,z);r.add(new THREE.BoxGeometry(1.8,.38,.06),leg,x,.19,z);r.segs.push([x-1,z,x+1,z,.28])}
+  about(r,-4.9,13,1.8);                                                 // to the right of the exit as you face it
   portal(r);portal(r,SHOP);r.switch(-8,1.45,4.3,Math.PI/2,false,1.5);decorate(r,'museum',{env,gilt,surface,soft,moody,calm});
   const pairs={};r.tick.push(dt=>{for(const n in sway){const s=sway[n];if(!s[0]&&!s[1])continue;s[1]+=(-62*s[0]-2.1*s[1])*dt;s[0]+=s[1]*dt;if(Math.abs(s[0])+Math.abs(s[1])*.1<.0008)s[0]=s[1]=0;(pairs[n]??=r.scene.getObjectsByProperty('name','phones'+n)).forEach(m=>m.rotation.z=s[0])}});
   r.order=[15,1,14,6,9,8,13,4,2,5,7,12,11,3,10];return r.finish()}};
@@ -207,15 +219,15 @@ function arrive(){                                                     // step o
   lens=lensTo=upright?Math.max(0,Math.min(24,Math.atan(3.5/((z-3.757)*innerWidth/innerHeight))*360/Math.PI-74)):0;$('#hint').classList.remove('off');
   if(calm){pos.set(4.5,EYE,z);PORTAL.armed=true}else{pos.set(4.5,EYE,12.55);path=[{x:4.5,z}]}}
 // on an upright screen the painting and the label beside it are centred together, so no words are cut off
-function fit(p){const v=Math.tan(baseFov()*Math.PI/360),tall=cam.aspect<1,o=tall?(LW+.1)/2:0,d=tall?Math.max(p.H/2/v*1.42,(p.W+LW+.1)/2/(v*cam.aspect)*1.07)+.1:Math.max(p.H/2/v,p.W/2/(v*cam.aspect))*1.42+.1,x=p.x+p.N.z*o,z=p.z-p.N.x*o;let k=d;while(k>1.1&&!clear(room,x+p.N.x*k,z+p.N.z*k,RAD))k-=.15;return{x:x+p.N.x*k,z:z+p.N.z*k}}
+function fit(p){const v=Math.tan(baseFov()*Math.PI/360),tall=cam.aspect<1&&p!==room.about,o=tall?(LW+.1)/2:0,d=tall?Math.max(p.H/2/v*1.42,(p.W+LW+.1)/2/(v*cam.aspect)*1.07)+.1:Math.max(p.H/2/v,p.W/2/(v*cam.aspect))*1.42+.1,x=p.x+p.N.z*o,z=p.z-p.N.x*o;let k=d;while(k>1.1&&!clear(room,x+p.N.x*k,z+p.N.z*k,RAD))k-=.15;return{x:x+p.N.x*k,z:z+p.N.z*k}}
 function read(p){                                                        // step up to the label
   tour=[];lensTo=dolly=0;const v=Math.tan(baseFov()*Math.PI/360),k=Math.max(.95,LW/2/(v*cam.aspect)*1.3),f={x:p.x+p.N.z*p.side+p.N.x*k,z:p.z-p.N.x*p.side+p.N.z*k};aim={p,yaw:Math.atan2(p.N.x,p.N.z),pitch:Math.atan2(p.cy+.2-EYE,k)};if(calm){pos.x=f.x;pos.z=f.z;path=[]}else path=route(room,pos,f)}
-function caption(b){const p=window.P[b-1];$('#cap h2').textContent='No. '+b;putWords(p,$('#cap p'));$('#listen').hidden=!Guide.can;$('#listen').textContent=Guide.on===b?'Stop':Guide.mute?'No voice on this device':'Listen';$('#capedit').hidden=!Words.mine}
-function listen(n){swing(n);Guide.toggle(n)}
+function caption(b){const p=item(b),me=p===ABOUT;$('#cap h2').textContent=me?p.name:'No. '+b;me?$('#cap p').textContent=p.text:putWords(p,$('#cap p'));$('#capbuy').hidden=me;$('#listen').hidden=!Guide.can||!p.text&&me;$('#listen').textContent=Guide.on===b?'Stop':Guide.mute?'No voice on this device':'Listen';$('#capedit').hidden=!Words.mine}
+function listen(n){if(sway[n])swing(n);Guide.toggle(n)}
 addEventListener('guide',()=>near&&caption(near));addEventListener('words',()=>{for(const n in labels)print(+n);if(near)caption(near)});
 $('#listen').onclick=()=>near&&listen(near);$('#capedit').onclick=()=>near&&Words.open(near);
-function visit(n){const p=room.pics.find(p=>p.n===n);if(!p)return;tour=[];lensTo=dolly=0;const f=fit(p);aim={p,yaw:Math.atan2(p.N.x,p.N.z),pitch:Math.atan2(p.cy-EYE,Math.hypot(f.x-p.x,f.z-p.z))};$('#hint').classList.add('off');sharpen(p);if(calm){pos.x=f.x;pos.z=f.z;path=[]}else path=route(room,pos,f)}
-function sharpen(p){if(p.sharp)return;p.sharp=true;TL.load(`img/full-${id(p.n)}.jpg`,t=>{t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;p.mat.map=t;p.mat.needsUpdate=true})}
+function visit(n){const p=n===ABOUT.n?room.about:room.pics.find(p=>p.n===n);if(!p)return;tour=[];lensTo=dolly=0;const f=fit(p);aim={p,yaw:Math.atan2(p.N.x,p.N.z),pitch:p===room.about?0:Math.atan2(p.cy-EYE,Math.hypot(f.x-p.x,f.z-p.z))};$('#hint').classList.add('off');sharpen(p);if(calm){pos.x=f.x;pos.z=f.z;path=[]}else path=route(room,pos,f)}
+function sharpen(p){if(p.sharp||!p.mat)return;p.sharp=true;TL.load(`img/full-${id(p.n)}.jpg`,t=>{t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;p.mat.map=t;p.mat.needsUpdate=true})}
 function hop(d){const o=room.order,i=o.indexOf(aim?aim.p.n:near>0?near:0);visit(o[i<0?(d>0?0:o.length-1):(i+d+o.length)%o.length])}
 /* the hole on the wall takes you: the camera is drawn into the swirl that is already there, turning with it, and stays inside until letGo() */
 let diving=null;
@@ -252,8 +264,8 @@ function step(dt){
   for(const p of PORTALS){const d=Math.hypot(pos.x-p.at.x,pos.z-p.at.z);if(d>p.reach*1.7)p.armed=true;else if(p.armed&&d<p.reach&&Math.cos(yaw-p.turn)>.4&&-Math.sin(p.turn)*vx-Math.cos(p.turn)*vz>.15){   // only when you face it and walk in, never backwards
     p.armed=false;path=[];keys.clear();hooks[p.go]?.();if(diving)return}}
   cam.position.set(pos.x,y,pos.z);cam.rotation.x=pitch;cam.rotation.y=yaw;room.tick.forEach(f=>f(dt));shine(dt);
-  let b=0,bd=3.4;for(const p of room.pics){const dx=pos.x-p.x,dz=pos.z-p.z,d=Math.hypot(dx,dz);if(d<bd+(aim&&aim.p===p?3:0)&&dx*p.N.x+dz*p.N.z>0&&Math.cos(yaw-Math.atan2(p.N.x,p.N.z))>.75){bd=d;b=p.n}}
-  if(b!==near){near=b;$('#cap').classList.toggle('on',!!b);if(Guide.on&&b!==Guide.on&&aim?.p.n!==Guide.on)Guide.stop();if(b){caption(b);$('#hint').classList.add('off');sharpen(room.pics.find(p=>p.n===b))}$('#hint').style.visibility=b?'hidden':''}
+  let b=0,bd=3.4;for(const p of ABOUT.text||Words.mine?[...room.pics,room.about]:room.pics){const dx=pos.x-p.x,dz=pos.z-p.z,d=Math.hypot(dx,dz);if(d<bd+(aim&&aim.p===p?3:0)&&dx*p.N.x+dz*p.N.z>0&&Math.cos(yaw-Math.atan2(p.N.x,p.N.z))>.75){bd=d;b=p.n}}
+  if(b!==near){near=b;$('#cap').classList.toggle('on',!!b);if(Guide.on&&b!==Guide.on&&aim?.p.n!==Guide.on)Guide.stop();if(b){caption(b);$('#hint').classList.add('off');sharpen(room.pics.find(p=>p.n===b)||room.about)}$('#hint').style.visibility=b?'hidden':''}
   gl.render(room.scene,cam)}
 function size(){const w=innerWidth,h=innerHeight;gl.setSize(w,h,false);cam.aspect=w/h;cam.fov=baseFov()+lens;cam.updateProjectionMatrix()}
 addEventListener('resize',size);size();
@@ -275,7 +287,7 @@ canvas.addEventListener('pointerup',e=>{fingers.delete(e.pointerId);gap=0;const 
   const fl=ray.ray.intersectPlane(new THREE.Plane(V(0,1,0),0),V(0,0,0)),fd=fl?fl.distanceTo(cam.position):1e9;
   if(h?.object.userData.sw){openLamp(true);return}
   if(h?.object.userData.bunch!==undefined){const dx=h.point.x-cam.position.x,dz=h.point.z-cam.position.z,d=Math.hypot(dx,dz)||1;room.poke(h.object.userData.bunch,h.point,dx/d,dz/d);return}
-  const ph=h?.object.userData.phones,lb=h?.object.userData.label,by=q=>room.pics.find(p=>p.n===q);if(ph){if(ph!==near)visit(ph);listen(ph);return}if(lb){if(near!==lb)visit(lb);else if(Words.mine)Words.open(lb);else read(by(lb));return}
+  const ph=h?.object.userData.phones,lb=h?.object.userData.label,by=q=>room.pics.find(p=>p.n===q);if(ph){if(ph!==near)visit(ph);listen(ph);return}if(lb){if(near!==lb)visit(lb);else if(Words.mine)Words.open(lb);else if(lb!==ABOUT.n)read(by(lb));return}
   const way=h?.object.userData.portal;if(way){lensTo=dolly=0;aim={p:{},yaw:way.turn,pitch:way===SHOP?0:.06};path=route(room,pos,way.from);path.push(way.at);way.armed=true;$('#hint').classList.add('off');return}
   if(h&&h.distance<fd-.02){const p=room.pics.find(p=>Math.hypot(p.x-h.point.x,p.z-h.point.z)<p.W/2+.12&&Math.abs(h.point.y-p.cy)<p.H/2+.1&&(cam.position.x-p.x)*p.N.x+(cam.position.z-p.z)*p.N.z>0);if(p)visit(p.n);return}
   if(fl&&fd<40){aim=null;lensTo=dolly=0;const g={x:fl.x,z:fl.z};push(room,g);path=route(room,pos,g);$('#hint').classList.add('off')}});
