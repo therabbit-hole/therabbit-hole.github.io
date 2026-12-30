@@ -1,7 +1,7 @@
 // Names and descriptions: the wall labels in the museum, the caption, the shop. Also the headphones that read them out.
 // WORDS is what everybody sees. What the owner types is stored with the page and laid on top, the same way as the layout.
 // To publish typed words: copy them in here as  15:{name:'...',text:'...'}   and the About me text as  99:{text:'...'}
-const WORDS={};
+const WORDS={99:{text:'Guida Elisa Geraldo, amazing artist.\nEst. 2002'}};
 const ABOUT={n:99,name:'About me',text:''},item=n=>+n===ABOUT.n?ABOUT:P[n-1];   // the text on the back wall, beside the exit
 const WSAVE='rabbithole-words',plain=P.map(p=>p.text);let words={};
 function tidy(o){const out={};for(const p of[...P,ABOUT]){const v=o?.[p.n];if(v&&typeof v==='object')out[p.n]={name:String(v.name??'').slice(0,80),text:String(v.text??'').slice(0,p===ABOUT?1500:600)}}return out}
