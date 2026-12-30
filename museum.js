@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import {decorate} from './decor.js';
 const RATIO=Object.values(window.RATIO);
-const TEXT=window.P.map(p=>p.text);
 const $=s=>document.querySelector(s),canvas=$('#gl'),V=(x,y,z)=>new THREE.Vector3(x,y,z),id=n=>String(n).padStart(2,'0');
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,small=Math.min(innerWidth,innerHeight)<700;
 const gl=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
@@ -79,6 +78,30 @@ function surface(map,scale,L,o={}){
   #include <colorspace_fragment>
   gl_FragColor.rgb+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.98,78.2)))*43758.5)-.5)/200.;}`})}
 
+/* ---------- beside each painting: a printed label, and headphones on a hook under it ---------- */
+const LW=.42,LH=.578,labels={};
+function print(n){                                                      // the lettering shrinks until everything fits
+  const p=window.P[n-1],c=labels[n].image,x=c.getContext('2d'),w=c.width,h=c.height;x.clearRect(0,0,w,h);x.fillStyle='#fff';x.textBaseline='top';
+  const wrap=(t,f)=>{x.font=f;const out=[];for(const para of t.split('\n')){let l='';for(let word of para.split(/\s+/)){while(x.measureText(word).width>w&&word.length>1){let k=word.length;while(k>1&&x.measureText(word.slice(0,k)).width>w)k--;if(l){out.push(l);l=''}out.push(word.slice(0,k));word=word.slice(k)}const q=l?l+' '+word:word;if(x.measureText(q).width>w&&l){out.push(l);l=word}else l=q}out.push(l)}return out};
+  for(let k=1;k>.2;k*=.94){const a=104*k,b=66*k,H=wrap(p.name||'No. '+n,`${a}px "Dela Gothic One"`),B=p.text?wrap(p.text,`600 ${b}px "Familjen Grotesk"`):[],small=p.name?b*1.5:0,all=small+H.length*a*1.16+b*.5+B.length*b*1.26;if(all>h)continue;
+    let y=0;if(p.name){x.font=`600 ${b}px "Familjen Grotesk"`;x.fillText('No. '+n,0,0);y=small}x.font=`${a}px "Dela Gothic One"`;H.forEach(l=>{x.fillText(l,0,y);y+=a*1.16});y+=b*.5;x.font=`600 ${b}px "Familjen Grotesk"`;B.forEach(l=>{x.fillText(l,0,y);y+=b*1.26});break}
+  labels[n].needsUpdate=true}
+const phonesM=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.42,metalness:.25,envMap:env,envMapIntensity:.75});
+const phonesG=(()=>{                                                   // one shape, hung by the middle of the band: the hook is the origin
+  const P=[],N=[],C=[],put=(g,c,x=0,y=0,z=0,rz=0,ry=0)=>{const m=new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0,ry,rz)).setPosition(x,y,z);g=g.toNonIndexed().applyMatrix4(m);P.push(...g.attributes.position.array);N.push(...g.attributes.normal.array);c=new THREE.Color(c);for(let i=0;i<g.attributes.position.count;i++)C.push(c.r,c.g,c.b)};
+  const R=.088,arc=(r,t,c,z)=>put(new THREE.TorusGeometry(r,t,8,30,Math.PI).scale(1,1.12,z),c,0,-R*1.12-.004);arc(R,.0075,'#1c1b1d',2.1);arc(R-.008,.007,'#3a3438',1.9);
+  for(const s of[-1,1]){put(new THREE.CylinderGeometry(.0055,.0055,.05,8),'#b9b4ae',s*R,-R*1.12-.026);
+    const q=Math.PI/2,y=-.168,t=s*.13;put(new THREE.CylinderGeometry(.041,.05,.026,28),'#1c1b1d',s*(R+.012),y,0,-s*q+t);put(new THREE.CylinderGeometry(.03,.03,.004,24),'#8f8a86',s*(R+.0265),y-.002,0,-s*q+t);put(new THREE.TorusGeometry(.034,.0155,10,26),'#2b2529',s*(R-.012),y,0,t,q)}
+  put(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[-.095,-.212,0],[-.094,-.27,.006],[-.066,-.345,.004],[-.02,-.372,0],[.012,-.33,-.004],[-.012,-.292,0],[-.044,-.33,.006],[-.03,-.42,.004],[-.036,-.47,0]].map(v=>V(...v))),60,.0032,6),'#1c1b1d');
+  const g=new THREE.BufferGeometry();for(const[k,a]of[['position',P],['normal',N],['color',C]])g.setAttribute(k,new THREE.Float32BufferAttribute(a,3));return g})();
+const phoneHit=new THREE.BoxGeometry(.32,.36,.16),unseen=new THREE.MeshBasicMaterial({visible:false}),hookG=new THREE.CylinderGeometry(.009,.009,.075,12).rotateX(Math.PI/2),knobG=new THREE.SphereGeometry(.0145,14,10),hookM=gilt({roughness:.25,color:'#e0b45e'});
+const sway={};                                                          // how each pair is swinging: angle, speed
+function beside(r,g,n,x){
+  const c=document.createElement('canvas');c.width=640;c.height=880;const t=labels[n]=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;print(n);
+  const m=new THREE.MeshBasicMaterial({map:t,color:'#0f3a2c',transparent:true,userData:{ink:new THREE.Color('#0f3a2c')}});const l=r.add(new THREE.PlaneGeometry(LW,LH),m,x,.3,-.004,0,g);l.userData.label=n;l.renderOrder=2;   // in front of the painting's shadow, or presses land on that
+  const h=new THREE.Group();h.position.set(x,-.13,.046);h.scale.setScalar(1.4);g.add(h);r.add(hookG,hookM,0,.004,-.016,0,h);r.add(knobG,hookM,0,.004,.024,0,h);const s=r.add(phonesG,phonesM,0,0,0,0,h);s.name='phones'+n;r.add(phoneHit,unseen,0,-.12,.02,0,h).userData.phones=n;sway[n]=[0,0]}
+function swing(n){if(!calm)sway[n][1]+=2.4*(Math.random()<.5?-1:1)}
+
 /* ---------- a room ---------- */
 function Room(o){
   const r={...o,world:new THREE.Group(),scene:new THREE.Scene(),segs:[],pics:[],hit:[],tick:[]};r.scene.background=new THREE.Color(o.bg);
@@ -98,7 +121,7 @@ function Room(o){
     [[-1,1,0],[1,1,-1],[1,-1,-2],[-1,-1,-3]].forEach(([sx,sy,q],i)=>{M.makeRotationZ(q*Math.PI/2);M.setPosition(sx*(W/2+.055*k),sy*(H/2+.055*k),.07*k);ci.setMatrixAt(i,M)});g.add(ci);
     if(crest)r.add(new THREE.PlaneGeometry(.72*k,.36*k,44,24),crestM,0,H/2+.27*k,.055*k,0,g);
     if(stand)r.add(new THREE.BoxGeometry(W+.36*k,H+.36*k,.05),o.back,0,0,-.027,0,g);
-    r.pics.push({n,x,z,a,N,W:W+.4*k,H:H+.4*k,cy,mat,pic});r.hit.push(pic);
+    const side=W/2+.2*k+.1+LW/2;beside(r,g,n,side);r.pics.push({n,x,z,a,N,side,W:W+.4*k,H:H+.4*k,cy,mat,pic});r.hit.push(pic);
     if(lamp)r.lamp(V(x+N.x*1.75,o.hi[1]-.35,z+N.z*1.75),V(x,cy-.1,z),lamp*o.power);return g};
   // a brass switch plate; stand:true puts it on its own post
   r.switch=(x,y,z,ry,stand,size=1)=>{const g=new THREE.Group();g.scale.setScalar(size);g.position.set(x,y,z);g.rotation.y=ry;r.world.add(g);const brass=gilt({roughness:.25,color:'#e0b45e'});
@@ -170,6 +193,7 @@ museum(){
     const c=r.add(new THREE.CylinderGeometry(.065,.075,.24,20),k,0,0,0,0,g);c.rotation.x=.52;const d=r.add(new THREE.CircleGeometry(.06,20).rotateX(q),glow,0,-.122,0,0,c)});
   const lea=flat('#5b2a18'),leg=black();for(const[x,z]of[[-3.6,2.6],[3.6,-6]]){r.add(new THREE.BoxGeometry(2,.12,.55),lea,x,.44,z);r.add(new THREE.BoxGeometry(1.8,.38,.06),leg,x,.19,z);r.segs.push([x-1,z,x+1,z,.28])}
   portal(r);portal(r,SHOP);r.switch(-8,1.45,4.3,Math.PI/2,false,1.5);decorate(r,'museum',{env,gilt,surface,soft,moody,calm});
+  const pairs={};r.tick.push(dt=>{for(const n in sway){const s=sway[n];if(!s[0]&&!s[1])continue;s[1]+=(-62*s[0]-2.1*s[1])*dt;s[0]+=s[1]*dt;if(Math.abs(s[0])+Math.abs(s[1])*.1<.0008)s[0]=s[1]=0;(pairs[n]??=r.scene.getObjectsByProperty('name','phones'+n)).forEach(m=>m.rotation.z=s[0])}});
   r.order=[15,1,14,6,9,8,13,4,2,5,7,12,11,3,10];return r.finish()}};
 
 /* ---------- moving ---------- */
@@ -182,7 +206,14 @@ function arrive(){                                                     // step o
   aim=null;near=-1;vx=vz=0;PORTALS.forEach(p=>p.armed=false);pitch=tp=0;path=[];tour=[];yaw=ty=0;const upright=innerWidth<innerHeight,z=upright?11.5:8.5;dolly=0;
   lens=lensTo=upright?Math.max(0,Math.min(24,Math.atan(3.5/((z-3.757)*innerWidth/innerHeight))*360/Math.PI-74)):0;$('#hint').classList.remove('off');
   if(calm){pos.set(4.5,EYE,z);PORTAL.armed=true}else{pos.set(4.5,EYE,12.55);path=[{x:4.5,z}]}}
-function fit(p){const v=Math.tan(baseFov()*Math.PI/360),d=Math.max(p.H/2/v,p.W/2/(v*cam.aspect))*1.42+.1;let k=d;while(k>1.1&&!clear(room,p.x+p.N.x*k,p.z+p.N.z*k,RAD))k-=.15;return{x:p.x+p.N.x*k,z:p.z+p.N.z*k}}
+// on an upright screen the painting and the label beside it are centred together, so no words are cut off
+function fit(p){const v=Math.tan(baseFov()*Math.PI/360),tall=cam.aspect<1,o=tall?(LW+.1)/2:0,d=tall?Math.max(p.H/2/v*1.42,(p.W+LW+.1)/2/(v*cam.aspect)*1.07)+.1:Math.max(p.H/2/v,p.W/2/(v*cam.aspect))*1.42+.1,x=p.x+p.N.z*o,z=p.z-p.N.x*o;let k=d;while(k>1.1&&!clear(room,x+p.N.x*k,z+p.N.z*k,RAD))k-=.15;return{x:x+p.N.x*k,z:z+p.N.z*k}}
+function read(p){                                                        // step up to the label
+  tour=[];lensTo=dolly=0;const v=Math.tan(baseFov()*Math.PI/360),k=Math.max(.95,LW/2/(v*cam.aspect)*1.3),f={x:p.x+p.N.z*p.side+p.N.x*k,z:p.z-p.N.x*p.side+p.N.z*k};aim={p,yaw:Math.atan2(p.N.x,p.N.z),pitch:Math.atan2(p.cy+.2-EYE,k)};if(calm){pos.x=f.x;pos.z=f.z;path=[]}else path=route(room,pos,f)}
+function caption(b){const p=window.P[b-1];$('#cap h2').textContent='No. '+b;putWords(p,$('#cap p'));$('#listen').hidden=!Guide.can;$('#listen').textContent=Guide.on===b?'Stop':Guide.mute?'No voice on this device':'Listen';$('#capedit').hidden=!Words.mine}
+function listen(n){swing(n);Guide.toggle(n)}
+addEventListener('guide',()=>near&&caption(near));addEventListener('words',()=>{for(const n in labels)print(+n);if(near)caption(near)});
+$('#listen').onclick=()=>near&&listen(near);$('#capedit').onclick=()=>near&&Words.open(near);
 function visit(n){const p=room.pics.find(p=>p.n===n);if(!p)return;tour=[];lensTo=dolly=0;const f=fit(p);aim={p,yaw:Math.atan2(p.N.x,p.N.z),pitch:Math.atan2(p.cy-EYE,Math.hypot(f.x-p.x,f.z-p.z))};$('#hint').classList.add('off');sharpen(p);if(calm){pos.x=f.x;pos.z=f.z;path=[]}else path=route(room,pos,f)}
 function sharpen(p){if(p.sharp)return;p.sharp=true;TL.load(`img/full-${id(p.n)}.jpg`,t=>{t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;p.mat.map=t;p.mat.needsUpdate=true})}
 function hop(d){const o=room.order,i=o.indexOf(aim?aim.p.n:near>0?near:0);visit(o[i<0?(d>0?0:o.length-1):(i+d+o.length)%o.length])}
@@ -222,7 +253,7 @@ function step(dt){
     p.armed=false;path=[];keys.clear();hooks[p.go]?.();if(diving)return}}
   cam.position.set(pos.x,y,pos.z);cam.rotation.x=pitch;cam.rotation.y=yaw;room.tick.forEach(f=>f(dt));shine(dt);
   let b=0,bd=3.4;for(const p of room.pics){const dx=pos.x-p.x,dz=pos.z-p.z,d=Math.hypot(dx,dz);if(d<bd+(aim&&aim.p===p?3:0)&&dx*p.N.x+dz*p.N.z>0&&Math.cos(yaw-Math.atan2(p.N.x,p.N.z))>.75){bd=d;b=p.n}}
-  if(b!==near){near=b;$('#cap').classList.toggle('on',!!b);if(b){$('#cap h2').textContent='No. '+b;$('#cap p').textContent=TEXT[b-1];$('#hint').classList.add('off');sharpen(room.pics.find(p=>p.n===b))}$('#hint').style.visibility=b?'hidden':''}
+  if(b!==near){near=b;$('#cap').classList.toggle('on',!!b);if(Guide.on&&b!==Guide.on&&aim?.p.n!==Guide.on)Guide.stop();if(b){caption(b);$('#hint').classList.add('off');sharpen(room.pics.find(p=>p.n===b))}$('#hint').style.visibility=b?'hidden':''}
   gl.render(room.scene,cam)}
 function size(){const w=innerWidth,h=innerHeight;gl.setSize(w,h,false);cam.aspect=w/h;cam.fov=baseFov()+lens;cam.updateProjectionMatrix()}
 addEventListener('resize',size);size();
@@ -244,6 +275,7 @@ canvas.addEventListener('pointerup',e=>{fingers.delete(e.pointerId);gap=0;const 
   const fl=ray.ray.intersectPlane(new THREE.Plane(V(0,1,0),0),V(0,0,0)),fd=fl?fl.distanceTo(cam.position):1e9;
   if(h?.object.userData.sw){openLamp(true);return}
   if(h?.object.userData.bunch!==undefined){const dx=h.point.x-cam.position.x,dz=h.point.z-cam.position.z,d=Math.hypot(dx,dz)||1;room.poke(h.object.userData.bunch,h.point,dx/d,dz/d);return}
+  const ph=h?.object.userData.phones,lb=h?.object.userData.label,by=q=>room.pics.find(p=>p.n===q);if(ph){if(ph!==near)visit(ph);listen(ph);return}if(lb){if(near!==lb)visit(lb);else if(Words.mine)Words.open(lb);else read(by(lb));return}
   const way=h?.object.userData.portal;if(way){lensTo=dolly=0;aim={p:{},yaw:way.turn,pitch:way===SHOP?0:.06};path=route(room,pos,way.from);path.push(way.at);way.armed=true;$('#hint').classList.add('off');return}
   if(h&&h.distance<fd-.02){const p=room.pics.find(p=>Math.hypot(p.x-h.point.x,p.z-h.point.z)<p.W/2+.12&&Math.abs(h.point.y-p.cy)<p.H/2+.1&&(cam.position.x-p.x)*p.N.x+(cam.position.z-p.z)*p.N.z>0);if(p)visit(p.n);return}
   if(fl&&fd<40){aim=null;lensTo=dolly=0;const g={x:fl.x,z:fl.z};push(room,g);path=route(room,pos,g);$('#hint').classList.add('off')}});
@@ -254,7 +286,7 @@ $('#next').onclick=()=>hop(1);$('#prev').onclick=()=>hop(-1);$('#capbuy').onclic
 gl.compile(room.scene,cam);
 const at=V(0,0,0);
 window.Museum={SHOP,PORTAL,dive,letGo,reaches:p=>!!Museum.portalOnScreen(p)&&sees(room,pos,p.from),arrive,step,visit,setLights,openLamp,hooks,room,clear:(x,z,m)=>clear(room,x,z,m),gl,
-  get live(){return live},set live(v){if(live&&!v&&Math.hypot(pos.x-SHOP.at.x,pos.z-SHOP.at.z)<1){pos.set(-5.4,EYE,-4.9);path=[];aim=null;vx=vz=0}live=v;keys.clear();if(v)step(0)},
+  get live(){return live},set live(v){if(live&&!v&&Math.hypot(pos.x-SHOP.at.x,pos.z-SHOP.at.z)<1){pos.set(-5.4,EYE,-4.9);path=[];aim=null;vx=vz=0}live=v;keys.clear();if(v)step(0);else Guide.stop()},
   portalOnScreen(p=PORTAL){at.set(p.x,p.y,p.z).project(cam);return at.z<1&&Math.abs(at.x)<1&&Math.abs(at.y)<1?{x:(at.x+1)/2*innerWidth,y:(1-at.y)/2*innerHeight}:null},
   get s(){return{fov:+cam.fov.toFixed(1),x:+pos.x.toFixed(2),z:+pos.z.toFixed(2),yaw:+yaw.toFixed(2),near,path:path.length,tour:tour.length}},
   look(x,z,a,p=0){pos.x=x;pos.z=z;yaw=ty=a;pitch=tp=p;path=[];aim=null;tour=[];step(0)}};

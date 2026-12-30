@@ -159,6 +159,7 @@ let ty=0;hero.addEventListener('touchstart',e=>ty=e.target.closest('#collage')?-
 
 /* ---------- music: one song on the opening page, another in the museum, one volume; a song whose file is missing is skipped ---------- */
 const Tune=(()=>{
+  let hushed=1;                                                         // lower while the headphones are talking
   const box=document.createElement('div'),MAX=.7,rooms={hero,museum:hall},songs={hero:'sweet-thing',museum:'i-love-lucy'};let ctx,vol=40;   // through gain nodes, because iPhones ignore audio.volume
   for(const k in songs){const a=new Audio();a.src=`audio/${songs[k]}.mp3`;a.loop=true;a.preload='none';songs[k]={a,k}}
   try{const v=localStorage.getItem('rabbithole-volume');if(v!==null&&+v>=0&&+v<=100)vol=+v}catch{}
@@ -168,7 +169,7 @@ const Tune=(()=>{
   const label=()=>{dial.style.setProperty('--at',vol+'%');dial.setAttribute('aria-valuetext',vol?vol+'%':'Off');box.classList.toggle('mute',!vol||!!songs[place]?.a.paused)};label();   // crossed out while nothing plays
   const wanted=s=>place===s.k&&vol>0&&!document.hidden,here=()=>songs[place],each=f=>Object.values(songs).forEach(f);
   each(s=>{s.a.addEventListener('loadedmetadata',()=>{if(s===here())box.hidden=false});s.a.addEventListener('play',label);s.a.addEventListener('pause',label)});
-  const loud=s=>wanted(s)?(vol/100)**2*MAX:0;
+  const loud=s=>wanted(s)?(vol/100)**2*MAX*hushed:0;
   function level(){each(s=>{if(s.gain)s.gain.gain.setTargetAtTime(loud(s),ctx.currentTime,wanted(s)?.25:.12);else s.a.volume=loud(s)})}
   function greet(s){                                                    // on opening: play straight away where the browser lets a page do that; everywhere else the first press starts it (play)
     if(!vol||s.a.error||!s.a.paused)return;s.a.volume=loud(s);s.a.play().catch(()=>{})}
@@ -187,7 +188,7 @@ const Tune=(()=>{
   document.addEventListener('visibilitychange',update);
   // iPhones refuse sound until a finger lifts off the page, so listen for that and not for the finger landing
   ['pointerup','touchend','click','keydown'].forEach(t=>addEventListener(t,()=>{const s=here();if(s&&wanted(s)&&(s.a.paused||ctx?.state!=='running'))play(s)},true));
-  return{start:()=>play(songs.museum),update,songs,get now(){return{vol,ctx:ctx?.state,...Object.fromEntries(Object.values(songs).map(s=>[s.k,{paused:s.a.paused,time:s.a.currentTime,gain:s.gain?.gain.value}]))}}}
+  return{hush:on=>{hushed=on?.12:1;level()},start:()=>play(songs.museum),update,songs,get now(){return{vol,ctx:ctx?.state,...Object.fromEntries(Object.values(songs).map(s=>[s.k,{paused:s.a.paused,time:s.a.currentTime,gain:s.gain?.gain.value}]))}}}
 })();
 
 /* ---------- vortex: the page spirals into the hole, then the next place opens ---------- */
@@ -277,7 +278,7 @@ async function pick(n,quiet){
   if(n===cur)return;const me=++turn,p=P[n-1],s=shelf.children[n-1];cur=n;
   [...shelf.children].forEach((b,i)=>b.setAttribute('aria-pressed',i===n-1));
   room.style.setProperty('--wall',p.wall);room.style.setProperty('--ink',ink(p.wall));barColour();cartLabel();
-  $('#info h2').textContent='No. '+p.n;$('#info p').textContent=p.text;
+  $('#info h2').textContent='No. '+p.n;window.Words?putWords(p,$('#info p')):$('#info p').textContent=p.text;
   if(!quiet){paint(p.wall);hang.classList.remove('out');
     $('#canvas').animate([{opacity:1},{opacity:0,transform:'translateY(-30px)'}],{duration:220,fill:'forwards'});await wait(240)}
   img.src=`img/full-${p.id}.jpg`;img.alt=p.text;try{await img.decode()}catch{}
@@ -294,7 +295,7 @@ async function pick(n,quiet){
 const wv=$('#wallview');
 wv.innerHTML='<div><div></div><div></div></div>';
 P.forEach((p,i)=>{const b=document.createElement('button');b.type='button';b.style.aspectRatio=RATIO[p.n];b.setAttribute('aria-label',`Painting ${p.n}: ${p.text}`);
-  b.innerHTML=`<img src="img/mid-${p.id}.jpg" alt="" loading="lazy">`;b.onclick=()=>{show('shelf');pick(p.n)};wv.firstChild.children[i%2].append(b)});
+  b.innerHTML=`<img src="img/mid-${p.id}.jpg" alt="" loading="lazy">`;b.dataset.n=p.n;b.onclick=()=>{show('shelf');pick(p.n)};wv.firstChild.children[i%2].append(b)});
 
 /* ---------- cart and commissions ---------- */
 let cart=[];try{cart=JSON.parse(localStorage.getItem('rabbithole-cart')||'[]').filter(n=>P[n-1])}catch{}
@@ -312,7 +313,7 @@ function request(box,subject,lines){                                    // write
   const text=lines.filter(Boolean).join('\n'),out=box.querySelector('.out');out.hidden=false;out.querySelector('textarea').value=text;out.scrollIntoView({block:'nearest'});
   if(CONTACT)location.href=`mailto:${CONTACT}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`}
 const who=f=>[f.name.value&&'Name: '+f.name.value,f.email.value&&'Email: '+f.email.value];
-cartBox.querySelector('.main').onclick=()=>{const f=cartBox.querySelector('form').elements;request(cartBox,'Order request',['Hi, I would like to buy:',...cart.map(n=>`No. ${n}, ${P[n-1].text} (${price(n)})`),'',f.note.value,...who(f)])};
+cartBox.querySelector('.main').onclick=()=>{const f=cartBox.querySelector('form').elements;request(cartBox,'Order request',['Hi, I would like to buy:',...cart.map(n=>`No. ${n}, ${P[n-1].name||P[n-1].text} (${price(n)})`),'',f.note.value,...who(f)])};
 ask.querySelector('.main').onclick=()=>{const F=ask.querySelector('form'),f=F.elements;if(!F.reportValidity())return;request(ask,'Commission request',['Hi, I would like to request a commission.',f.like.value?`In the style of No. ${f.like.value}`:'Something completely new','What it should show: '+f.idea.value,f.size.value&&'Size: '+f.size.value,...who(f)])};
 [cartBox,ask].forEach(box=>{box.querySelector('.shut').onclick=()=>box.close();box.onclick=e=>{if(e.target===box&&e.clientX<innerWidth-box.offsetWidth)box.close()};
   box.querySelector('.copy').onclick=async e=>{const a=box.querySelector('.out textarea');a.select();let ok=false;try{await navigator.clipboard.writeText(a.value);ok=true}catch{ok=document.execCommand('copy')}e.target.textContent=ok?'Copied':'Select the text above and copy it';setTimeout(()=>e.target.textContent='Copy request',2200)}});
