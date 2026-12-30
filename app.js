@@ -158,37 +158,46 @@ hero.addEventListener('wheel',e=>{if(e.deltaY>12)fallIn()},{passive:true});
 let ty=0;hero.addEventListener('touchstart',e=>ty=e.target.closest('#collage')?-1e4:e.touches[0].clientY,{passive:true});hero.addEventListener('touchend',e=>{if(ty-e.changedTouches[0].clientY>70)fallIn()},{passive:true});
 
 /* ---------- music: one song on the opening page, another in the museum, one volume; a song whose file is missing is skipped ---------- */
+// songs in the headphones, by painting number. A painting without one has its label read out instead
+const SONGS={15:{file:'bless-the-telephone',title:'Bless the Telephone, Labi Siffre',lift:1.4}};
 const Tune=(()=>{
   let hushed=1;                                                         // lower while the headphones are talking
-  const box=document.createElement('div'),MAX=.7,rooms={hero,museum:hall},songs={hero:'sweet-thing',museum:'i-love-lucy'};let ctx,vol=40;   // through gain nodes, because iPhones ignore audio.volume
+  const box=document.createElement('div'),MAX=.7,rooms={hero,museum:hall},songs={hero:'sweet-thing',museum:'i-love-lucy'};let ctx,vol=40,ears=60,worn=null,held=false;   // through gain nodes, because iPhones ignore audio.volume
   for(const k in songs){const a=new Audio();a.src=`audio/${songs[k]}.mp3`;a.loop=true;a.preload='none';songs[k]={a,k}}
-  try{const v=localStorage.getItem('rabbithole-volume');if(v!==null&&+v>=0&&+v<=100)vol=+v}catch{}
+  const pairs={},pair=n=>{if(!pairs[n]){const a=new Audio();a.src=`audio/${SONGS[n].file}.mp3`;a.loop=true;a.preload='auto';const s=pairs[n]={a,k:'pair'+n,lift:SONGS[n].lift||1};a.addEventListener('play',label);a.addEventListener('pause',label);a.addEventListener('error',update)}return pairs[n]};   // worn: the pair on your ears. ears: its own volume, moved with the same slider
+  try{const v=localStorage.getItem('rabbithole-volume');if(v!==null&&+v>=0&&+v<=100)vol=+v;const e=localStorage.getItem('rabbithole-headphones');if(e!==null&&+e>=0&&+e<=100)ears=+e}catch{}
   box.id='tune';box.hidden=true;box.innerHTML='<input type="range" min="0" max="100" aria-label="Music volume"><button type="button" tabindex="-1" aria-hidden="true" title="Music volume"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="no" d="m17 9 5 6m0-6-5 6"/></svg></button>';const dial=box.firstChild;dial.value=vol;
   let shut;const open=(on=true)=>{clearTimeout(shut);box.classList.toggle('open',on);if(on)shut=setTimeout(()=>open(false),3000)};   // a tap slides it out; it tucks itself away again
   box.lastChild.onclick=()=>open(!box.classList.contains('open'));
-  const label=()=>{dial.style.setProperty('--at',vol+'%');dial.setAttribute('aria-valuetext',vol?vol+'%':'Off');box.classList.toggle('mute',!vol||!!songs[place]?.a.paused)};label();   // crossed out while nothing plays
-  const wanted=s=>place===s.k&&vol>0&&!document.hidden,here=()=>songs[place],each=f=>Object.values(songs).forEach(f);
+  const on_=()=>!!worn&&!worn.a.error&&place==='museum',size_=s=>s&&s===worn?ears:vol,now_=()=>on_()?ears:vol;
+  const label=()=>{const v=now_(),what=on_()?'Headphone volume':'Music volume';if(+dial.value!==v)dial.value=v;dial.style.setProperty('--at',v+'%');dial.setAttribute('aria-label',what);box.lastChild.title=what;dial.setAttribute('aria-valuetext',v?v+'%':'Off');box.classList.toggle('mute',!v||!!here()?.a.paused)};   // crossed out while nothing plays
+  const here=()=>on_()?worn:held&&place==='museum'?null:songs[place],wanted=s=>s===here()&&size_(s)>0&&!document.hidden,each=f=>[...Object.values(songs),...Object.values(pairs)].forEach(f);label();
   each(s=>{s.a.addEventListener('loadedmetadata',()=>{if(s===here())box.hidden=false});s.a.addEventListener('play',label);s.a.addEventListener('pause',label)});
-  const loud=s=>wanted(s)?(vol/100)**2*MAX*hushed:0;
+  const loud=s=>wanted(s)?(size_(s)/100)**2*MAX*(s===worn?s.lift:hushed):0;
   function level(){each(s=>{if(s.gain)s.gain.gain.setTargetAtTime(loud(s),ctx.currentTime,wanted(s)?.25:.12);else s.a.volume=loud(s)})}
   function greet(s){                                                    // on opening: play straight away where the browser lets a page do that; everywhere else the first press starts it (play)
-    if(!vol||s.a.error||!s.a.paused)return;s.a.volume=loud(s);s.a.play().catch(()=>{})}
+    if(!size_(s)||s.a.error||!s.a.paused)return;s.a.volume=loud(s);s.a.play().catch(()=>{})}
   function play(s){                                                     // browsers only allow sound that starts from a press or a key
-    if(!vol||!s||s.a.error)return;clearTimeout(s.rest);
+    if(!s||!size_(s)||s.a.error)return;clearTimeout(s.rest);
     if(!ctx){const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ctx=new A()}
     if(!s.gain){s.gain=ctx.createGain();s.gain.gain.value=s.a.paused?0:loud(s);s.a.volume=1;ctx.createMediaElementSource(s.a).connect(s.gain).connect(ctx.destination)}
     if(ctx.state!=='running')ctx.resume().catch(()=>{});if(s.a.paused)s.a.play().catch(()=>{});level()}
   function update(){
     const at=rooms[place],now=here();if(at&&box.parentNode!==at)at.append(box);
-    if(now){box.hidden=!now.a.readyState;if(!now.a.readyState&&!now.a.error){now.a.preload='metadata';now.a.load()}}
+    if(now){box.hidden=!now.a.readyState&&now!==worn;if(!now.a.readyState&&!now.a.error){now.a.preload='metadata';now.a.load()}}
     label();if(now&&wanted(now))ctx?play(now):greet(now);level();
     each(s=>{clearTimeout(s.rest);if(!wanted(s)&&!s.a.paused)s.rest=setTimeout(function stop(){if(sucking)s.rest=setTimeout(stop,300);else if(!wanted(s))s.a.pause()},700)})}
-  dial.addEventListener('input',()=>{open();vol=+dial.value;label();try{localStorage.setItem('rabbithole-volume',vol)}catch{}if(vol)play(here());update()});
+  dial.addEventListener('input',()=>{open();const v=+dial.value,w=on_();if(w)ears=v;else vol=v;label();try{localStorage.setItem(w?'rabbithole-headphones':'rabbithole-volume',v)}catch{}if(v)play(here());update()});
   dial.addEventListener('pointerup',()=>setTimeout(()=>dial.blur()));   // so the arrow keys walk again afterwards
   document.addEventListener('visibilitychange',update);
   // iPhones refuse sound until a finger lifts off the page, so listen for that and not for the finger landing
   ['pointerup','touchend','click','keydown'].forEach(t=>addEventListener(t,()=>{const s=here();if(s&&wanted(s)&&(s.a.paused||ctx?.state!=='running'))play(s)},true));
-  return{hush:on=>{hushed=on?.12:1;level()},start:()=>play(songs.museum),update,songs,get now(){return{vol,ctx:ctx?.state,...Object.fromEntries(Object.values(songs).map(s=>[s.k,{paused:s.a.paused,time:s.a.currentTime,gain:s.gain?.gain.value}]))}}}
+  return{
+    prime(n){const s=pair(n);if(s.a.paused&&!s.a.error){const w=worn;worn=s;play(s);worn=w;if(s.gain)s.gain.gain.value=0;level()}},   // called by the tap itself, silently: phones only allow a new sound during a tap
+    wear(n){worn=pair(n);held=false;try{worn.a.currentTime=0}catch{}update();open()},
+    lift(){held=true;worn=null;update()},                               // off the ears, not on the hook yet: quiet
+    rest(){held=false;worn=null;update()},                              // back on the hook: the museum's own song carries on
+    hush:on=>{hushed=on?.12:1;level()},start:()=>play(songs.museum),update,songs,get now(){return{vol,ears,worn:worn?.k||'',held,pairs:Object.values(pairs).map(s=>({paused:s.a.paused,time:s.a.currentTime,gain:s.gain?.gain.value})),ctx:ctx?.state,...Object.fromEntries(Object.values(songs).map(s=>[s.k,{paused:s.a.paused,time:s.a.currentTime,gain:s.gain?.gain.value}]))}}}
 })();
 
 /* ---------- vortex: the page spirals into the hole, then the next place opens ---------- */

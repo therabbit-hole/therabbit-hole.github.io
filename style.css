@@ -118,12 +118,13 @@ h2{white-space:nowrap;font:400 clamp(44px,6vw,100px)/1 var(--display);letter-spa
 #museum.behind{visibility:visible;opacity:1;transition:none}.through #museum.off:not(.behind){transition:none}.emerging{z-index:5;transition:none!important}   /* going through the hole in the wall */
 .through #bar,.through #hint,.through #cap,.through #walk,.through #lamp,.through #tune{opacity:0;visibility:hidden}#walk{transition:opacity .3s,visibility .3s}
 #museum:after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 55%,rgb(0 0 0/.38)),linear-gradient(rgb(0 0 0/.42),transparent 110px)}
-#cap{position:absolute;z-index:2;left:4vw;bottom:24px;width:210px;padding:9px 12px 10px;font-size:14px;line-height:1.3;background:#fff;color:#241a33;opacity:0;visibility:hidden;transition:opacity .4s,visibility .4s}#cap.on{opacity:1;visibility:visible}
-#cap h2{font-size:20px;margin-bottom:3px}
-#cap b,#info p b{display:block}#cap p{max-height:9.1em;overflow:auto;overscroll-behavior:contain;white-space:pre-line}#info p{max-height:38vh;overflow:auto;white-space:pre-line}#capdo{display:flex;flex-wrap:wrap;gap:0 14px}#capdo button{min-height:32px;padding:0;font-size:14px;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1.5px}#capdo [hidden]{display:none}
-#capbuy{min-height:32px;padding:0;font-size:14px;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1.5px}
+/* one slim row under the painting: the description itself is on the wall beside it (and still here for screen readers) */
+#cap{position:absolute;z-index:2;left:4vw;bottom:24px;max-width:min(312px,46vw);padding:5px 14px;display:flex;flex-wrap:wrap;align-items:center;gap:0 16px;font-size:14px;line-height:1.3;background:#fff;color:#241a33;opacity:0;visibility:hidden;transition:opacity .4s,visibility .4s}#cap.on{opacity:1;visibility:visible}
+#cap h2{font-size:17px;margin:0;white-space:nowrap}#cap p{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#cap b,#info p b{display:block}#info p{max-height:38vh;overflow:auto;white-space:pre-line}
+#capdo{display:flex;gap:0 14px}#capdo button{min-height:32px;padding:0;font-size:14px;white-space:nowrap;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1.5px}#capdo [hidden]{display:none}
+#cap.song::after{content:'\266A\00a0' attr(data-song);flex:0 0 100%;min-width:0;padding-bottom:4px;font-size:13px;font-weight:600;overflow-wrap:anywhere}
 /* squarer windows have no free corner, so the box becomes a slim strip under the painting */
-@media (min-width:761px) and (max-aspect-ratio:3/2),(min-width:761px) and (max-width:900px){#cap{bottom:12px;width:auto;max-width:calc(92vw - 250px);padding:6px 12px;font-size:13px;display:flex;align-items:center;gap:14px}#cap h2{margin:0;font-size:17px;white-space:nowrap}#cap p{line-height:1.2}#capdo{flex:none}#walk{bottom:12px}}
+@media (min-width:761px) and (max-aspect-ratio:3/2),(min-width:761px) and (max-width:900px){#cap,#walk{bottom:12px}}
 #hint{position:absolute;z-index:1;left:4vw;bottom:36px;max-width:30em;transition:opacity .4s}#hint.off{opacity:0}#hint .touch{display:none}
 #walk{position:absolute;z-index:2;right:4vw;bottom:24px;display:flex;background:#fff;color:#241a33}
 #walk button{min-height:46px;padding:0 18px}
@@ -170,7 +171,7 @@ dialog button{display:block;margin:10px auto 0;padding:12px 20px}
 
 @media (max-width:760px){
   header{padding:12px 4vw}header button{font-size:15px}#view{gap:0}#view button{padding:12px 10px}
-  #cap{bottom:76px;width:auto;right:4vw;padding:7px 12px 8px;font-size:13px;display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:12px}#cap p{grid-column:1/-1;grid-row:2}#cap h2{font-size:17px;margin:0}#capdo{grid-column:2;grid-row:1}#cap p{max-height:7.8em}#hint{bottom:82px;right:4vw;font-size:15px;text-align:center}#hint .touch{display:inline}#hint .wide{display:none}
+  #cap{bottom:76px;right:4vw;max-width:none;justify-content:space-between}#cap.me p{position:static;order:3;flex:0 0 100%;width:auto;height:auto;clip-path:none;max-height:5.4em;overflow:auto;overscroll-behavior:contain;white-space:pre-line;font-size:13px;margin-bottom:5px}#hint{bottom:82px;right:4vw;font-size:15px;text-align:center}#hint .touch{display:inline}#hint .wide{display:none}
   #walk{left:4vw}#walk button{flex:1 1 auto;padding:0 10px;white-space:nowrap}
   #buy{left:4vw;right:auto;top:64px;flex-direction:row}#buy button{min-height:38px;padding:0 12px}
   #tune{top:56px;right:calc(4vw - 6px);bottom:auto}#hero #tune{top:10px}#tune button{width:44px;height:44px}#tune input{height:44px}
