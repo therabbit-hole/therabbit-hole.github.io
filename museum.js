@@ -112,14 +112,19 @@ const phonesG=(()=>{                                                   // one sh
   const R=.088,arc=(r,t,c,z)=>put(new THREE.TorusGeometry(r,t,8,30,Math.PI).scale(1,1.12,z),c,0,-R*1.12-.004);arc(R,.0075,'#1c1b1d',2.1);arc(R-.008,.007,'#3a3438',1.9);
   for(const s of[-1,1]){put(new THREE.CylinderGeometry(.0055,.0055,.05,8),'#b9b4ae',s*R,-R*1.12-.026);
     const q=Math.PI/2,y=-.168,t=s*.13;put(new THREE.CylinderGeometry(.041,.05,.026,28),'#1c1b1d',s*(R+.012),y,0,-s*q+t);put(new THREE.CylinderGeometry(.03,.03,.004,24),'#8f8a86',s*(R+.0265),y-.002,0,-s*q+t);put(new THREE.TorusGeometry(.034,.0155,10,26),'#2b2529',s*(R-.012),y,0,t,q)}
-  put(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[-.095,-.212,0],[-.094,-.27,.006],[-.066,-.345,.004],[-.02,-.372,0],[.012,-.33,-.004],[-.012,-.292,0],[-.044,-.33,.006],[-.03,-.42,.004],[-.036,-.47,0]].map(v=>V(...v))),60,.0032,6),'#1c1b1d');
   const g=new THREE.BufferGeometry();for(const[k,a]of[['position',P],['normal',N],['color',C]])g.setAttribute(k,new THREE.Float32BufferAttribute(a,3));return g})();
+// the cord: from the left ear, one loose coil, and into a brass fitting on the wall. it stays plugged in, whatever the headphones do
+const CORD=[[-.095,-.212,0],[-.094,-.27,.006],[-.066,-.345,.004],[-.02,-.372,0],[.012,-.33,-.004],[-.012,-.292,0],[-.044,-.33,.006],[-.036,-.41,.008],[-.014,-.468,.006],[0,-.492,-.018],[0,-.494,-.056]].map(v=>V(...v)),cordOf=(P,r)=>new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P),72,r,6);
+const cordG=cordOf(CORD,.0032),cordM=new THREE.MeshStandardMaterial({color:'#1c1b1d',roughness:.5,envMap:env,envMapIntensity:.75}),plugG=new THREE.LatheGeometry([[.028,0],[.026,.004],[.015,.006],[.0135,.013],[.011,.016],[.004,.016]].map(v=>new THREE.Vector2(...v)),28).rotateX(Math.PI/2);
+function bend(m,a){                                                     // the headphones swing: the top of the cord goes along, the end in the wall does not
+  if(!m[0].userData.own){const g=cordG.clone();m.forEach(q=>{q.geometry=g;q.userData.own=true})}
+  const A=cordG.attributes.position,B=m[0].geometry.attributes.position;for(let i=0;i<A.count;i++){const x=A.getX(i),y=A.getY(i),k=a*Math.max(0,Math.min(1,(y+.492)/.28)),c=Math.cos(k),d=Math.sin(k);B.setXY(i,x*c-y*d,x*d+y*c)}B.needsUpdate=true}
 const phoneHit=new THREE.BoxGeometry(.32,.36,.16),unseen=new THREE.MeshBasicMaterial({visible:false}),hookG=new THREE.CylinderGeometry(.009,.009,.075,12).rotateX(Math.PI/2),knobG=new THREE.SphereGeometry(.0145,14,10),hookM=gilt({roughness:.25,color:'#e0b45e'});
 const sway={};                                                          // how each pair is swinging: angle, speed
 function beside(r,g,n,x){
   const c=document.createElement('canvas');c.width=640;c.height=880;const t=labels[n]=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;print(n);
   const m=new THREE.MeshBasicMaterial({map:t,color:'#0f3a2c',transparent:true,userData:{ink:new THREE.Color('#0f3a2c')}});const l=r.add(new THREE.PlaneGeometry(LW,LH),m,x,.3,-.004,0,g);l.userData.label=n;l.renderOrder=2;   // in front of the painting's shadow, or presses land on that
-  const h=new THREE.Group();h.position.set(x,-.13,.046);h.scale.setScalar(1.4);g.add(h);r.add(hookG,hookM,0,.004,-.016,0,h);r.add(knobG,hookM,0,.004,.024,0,h);const s=r.add(phonesG,phonesM,0,0,0,0,h);s.name='phones'+n;r.add(phoneHit,unseen,0,-.12,.02,0,h).userData.phones=n;sway[n]=[0,0]}
+  const h=new THREE.Group();h.position.set(x,-.13,.046);h.scale.setScalar(1.4);g.add(h);r.add(hookG,hookM,0,.004,-.016,0,h);r.add(knobG,hookM,0,.004,.024,0,h);const s=r.add(phonesG,phonesM,0,0,0,0,h);s.name='phones'+n;r.add(cordG,cordM,0,0,0,0,h).name='cord'+n;r.add(plugG,hookM,0,-.494,-.047,0,h);r.add(phoneHit,unseen,0,-.12,.02,0,h).userData.phones=n;sway[n]=[0,0]}
 function swing(n){if(!calm)sway[n][1]+=2.4*(Math.random()<.5?-1:1)}
 
 /* ---------- a room ---------- */
@@ -214,7 +219,7 @@ museum(){
   const lea=flat('#5b2a18'),leg=black();for(const[x,z]of[[-3.6,2.6],[3.6,-6]]){r.add(new THREE.BoxGeometry(2,.12,.55),lea,x,.44,z);r.add(new THREE.BoxGeometry(1.8,.38,.06),leg,x,.19,z);r.segs.push([x-1,z,x+1,z,.28])}
   about(r,-.75,13);                                                // to the right of the exit as you face it
   portal(r);portal(r,SHOP);r.switch(-8,1.45,4.3,Math.PI/2,false,1.5);decorate(r,'museum',{env,gilt,surface,soft,moody,calm});
-  const pairs={};r.tick.push(dt=>{for(const n in sway){const s=sway[n];if(!s[0]&&!s[1])continue;s[1]+=(-62*s[0]-2.1*s[1])*dt;s[0]+=s[1]*dt;if(Math.abs(s[0])+Math.abs(s[1])*.1<.0008)s[0]=s[1]=0;(pairs[n]??=r.scene.getObjectsByProperty('name','phones'+n)).forEach(m=>m.rotation.z=s[0])}});
+  const pairs={};r.tick.push(dt=>{for(const n in sway){const s=sway[n];if(!s[0]&&!s[1])continue;s[1]+=(-62*s[0]-2.1*s[1])*dt;s[0]+=s[1]*dt;if(Math.abs(s[0])+Math.abs(s[1])*.1<.0008)s[0]=s[1]=0;const q=pairs[n]??=['phones','cord'].map(k=>r.scene.getObjectsByProperty('name',k+n));q[0].forEach(m=>m.rotation.z=s[0]);bend(q[1],s[0])}});
   r.order=[15,1,14,6,9,8,13,4,2,5,7,12,11,3,10];return r.finish()}};
 
 /* ---------- moving ---------- */
@@ -237,7 +242,15 @@ function listen(n){if(SONGS[n])return pair(n);if(sway[n])swing(n);Guide.toggle(n
 /* ---------- putting the headphones on: they leave the hook, come up in front of you and slide over your ears. put back, the same way round ---------- */
 const flyer=new THREE.Mesh(phonesG,phonesM);flyer.frustumCulled=false;flyer.visible=false;
 const worn={n:0,u:0,dir:0,far:4,want:0};                               // u: 0 on the hook, 1 on your head. dir: which way it is moving
-const hangers={},showPair=(n,on)=>(hangers[n]??=room.scene.getObjectsByProperty('name','phones'+n)).forEach(m=>m.visible=on);
+const lead=new THREE.Mesh(cordG,cordM);lead.frustumCulled=false;lead.visible=false;   // the cord while the headphones are off the hook
+const hangers={},cords={},showPair=(n,on)=>{for(const[o,k]of[[hangers,'phones'],[cords,'cord']])(o[n]??=room.scene.getObjectsByProperty('name',k+n)).forEach(m=>m.visible=on);lead.visible=!on};
+const line=CORD.map(()=>V(0,0,0)),ear=V(0,0,0),low=V(0,0,0),wallEnd=V(0,0,0),soft01=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)};
+function trail(){                                                        // from the wall to the headphones, and down out of sight once they are on
+  const t=worn.u,W=cords[worn.n][0].parent.matrixWorld,n=CORD.length-1,k=soft01(0,.42,t);
+  flyer.updateMatrixWorld();ear.copy(CORD[0]).applyMatrix4(flyer.matrixWorld);cam.updateMatrixWorld();cam.localToWorld(low.set(.16,-.75,-.1));ear.lerp(low,soft01(.5,.92,t));wallEnd.copy(CORD[n]).applyMatrix4(W);
+  const sag=.16+.22*soft01(.3,1,t);
+  line.forEach((v,i)=>{const s=i/n;v.copy(CORD[i]).applyMatrix4(W);if(i>=n-1)return;low.lerpVectors(ear,wallEnd,s);low.y-=sag*4*s*(1-s)*(.55+.9*s);if(!i)v.copy(ear);else v.lerp(low,k)});
+  lead.geometry!==cordG&&lead.geometry.dispose();lead.geometry=cordOf(line,.0045)}
 function pair(n){                                                        // the press on the headphones, the hook or the button
   if(worn.want===n){worn.want=0;Tune.rest();return}
   if(worn.n===n&&worn.dir>=0)return takeOff();
@@ -252,15 +265,15 @@ function wearing(dt){
   if(worn.want){const a=worn.want;if(near===a&&!path.length)putOn(a);else if(aim?.p.n!==a){worn.want=0;Tune.rest()}}
   if(!worn.n)return;const n=worn.n,p=room.pics.find(p=>p.n===n);
   if(worn.dir>=0&&(aim&&aim.p.n&&aim.p.n!==n||Math.hypot(pos.x-p.x,pos.z-p.z)>worn.far))takeOff();   // walked off: they go back by themselves
-  if(!worn.n||!worn.dir)return;const was=worn.u;worn.u=Math.max(0,Math.min(1,worn.u+worn.dir*dt/1.7));
+  if(!worn.n)return;if(!worn.dir)return trail();const was=worn.u;worn.u=Math.max(0,Math.min(1,worn.u+worn.dir*dt/1.7));
   if(worn.dir>0&&!worn.on&&worn.u>=.9){worn.on=true;Tune.wear(n)}
   if((was>.8)!==(worn.u>.8))tellPair();
   if(worn.u===0){drop();if(sway[n])sway[n][1]+=1.6;return}
-  if(worn.u===1){worn.dir=0;flyer.visible=false;return}
+  if(worn.u===1){worn.dir=0;flyer.visible=false;return trail()}
   const t=worn.u,e=(t*t*(3-2*t))**.72;cam.updateMatrixWorld();hangers[n][0].matrixWorld.decompose(hookAt,hookQ,hookS);
   spots[0].copy(hookAt);spots[1].set(hookAt.x+p.N.x*.16,hookAt.y+.1,hookAt.z+p.N.z*.16);cam.localToWorld(spots[2].set(0,.13,-.62));cam.localToWorld(spots[3].set(0,.2,.03));
   arc.updateArcLengths();arc.getPoint(e,flyer.position);const k=hookS.x+(1.16-hookS.x)*e,pull=1+.3*Math.sin(Math.PI*Math.max(0,Math.min(1,(t-.45)/.55)));   // held a little apart on the way over your head
-  flyer.quaternion.copy(hookQ).slerp(cam.quaternion,Math.min(1,e*1.3)).multiply(flip.setFromAxisAngle(X,-.32*Math.sin(Math.PI*e)));flyer.scale.set(k*pull,k,k);flyer.visible=true}
+  flyer.quaternion.copy(hookQ).slerp(cam.quaternion,Math.min(1,e*1.3)).multiply(flip.setFromAxisAngle(X,-.32*Math.sin(Math.PI*e)));flyer.scale.set(k*pull,k,k);flyer.visible=true;trail()}
 addEventListener('guide',()=>near&&caption(near));addEventListener('words',()=>{for(const n in labels)print(+n);if(near)caption(near)});
 $('#listen').onclick=()=>near&&listen(near);$('#capedit').onclick=()=>near&&Words.open(near);
 function visit(n,part){const p=n===ABOUT.n?part||(cam.aspect<1?room.aboutPhoto:room.about):room.pics.find(p=>p.n===n);if(!p)return;tour=[];lensTo=dolly=0;const f=fit(p);aim={p,yaw:Math.atan2(p.N.x,p.N.z),pitch:p.n===ABOUT.n?0:Math.atan2(p.cy-EYE,Math.hypot(f.x-p.x,f.z-p.z))};$('#hint').classList.add('off');sharpen(p);if(calm){pos.x=f.x;pos.z=f.z;path=[]}else path=route(room,pos,f)}
@@ -308,7 +321,7 @@ function step(dt){
 function size(){const w=innerWidth,h=innerHeight;gl.setSize(w,h,false);cam.aspect=w/h;cam.fov=baseFov()+lens;cam.updateProjectionMatrix()}
 addEventListener('resize',size);size();
 await Promise.all(['100px "Dela Gothic One"','italic 700 100px "Bodoni Moda"','100px "Great Vibes"','100px "Anton"','600 62px "Familjen Grotesk"'].map(f=>document.fonts.load(f))).catch(()=>{});
-const room=build.museum();room.scene.updateMatrixWorld();room.scene.add(flyer);
+const room=build.museum();room.scene.updateMatrixWorld();room.scene.add(flyer,lead);
 let last=0;(function loop(t){requestAnimationFrame(loop);const dt=Math.max(0,Math.min(.05,(t-last)/1000||0));last=t;if(live&&!document.hidden)step(dt)})(0);
 
 // two fingers: pinch in to step back, spread to step forward
