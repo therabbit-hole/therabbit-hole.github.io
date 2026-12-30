@@ -13,7 +13,8 @@ const P=[
  ['#bcd8ee','Ice blue figure sitting on a mushroom'],
  ['#cbc552','Headless black figure, colour pouring out on red'],
  ['#f0b51c','Striped figure with a green afro, outlined in yellow'],
- ['#3c5aa8','Dark figure with a huge red afro, wrapped in vines']
+ ['#3c5aa8','Dark figure with a huge red afro, wrapped in vines'],
+ ['#e98ab8','Two faceless figures in an embrace on yellow']
 ].map(([wall,text],i)=>({n:i+1,wall,text,price:'',id:String(i+1).padStart(2,'0')}));   // price: write it here, for example '£250'
 window.P=P;
 const CONTACT='';                                                       // the artist's email: requests open a ready-written email once this is filled in
@@ -23,7 +24,7 @@ const ink=h=>{const[r,g,b]=[1,3,5].map(i=>{const c=parseInt(h.substr(i,2),16)/25
 
 /* ---------- collage ---------- */
 const SHAPE=['..XX.O','.XXXX.','XXXXXO','OXXXX.','..XXXX','.OXXX.'].join('');
-const faces=Object.keys(FACES).map(Number).filter(k=>k!==10&&k!==12),collage=$('#collage'),tiles=[];
+const faces=Object.keys(FACES).map(Number).filter(k=>k!==10&&k!==12&&k!==15),collage=$('#collage'),tiles=[];
 let showing=0;let base=13;                                               // the theme of a first visit; after that, the last one picked
 try{const k=+localStorage.getItem('rabbithole-theme');if(P[k-1])base=k}catch{}
 let slid=false;                                                          // true while (and just after) a finger has run across the squares, so letting go is not a press
@@ -63,7 +64,7 @@ function flip(o,k=choose(o)){
   setTimeout(()=>{skin(o.a,k,o.c);o.k=k;o.box.classList.remove('go');o.busy=false},calm?30:580);
 }
 // the page takes on the background each painting was given
-const GROUND=['#e2715f','#ee7b07','#870b13','#edb303','#f2618f','#fadf55','#2a0d0d','#dd5bbd','#1c4a3e','#3b3a25','#921b41','#b41719','#7595d3','#f3dc92'];
+const GROUND=['#e2715f','#ee7b07','#870b13','#edb303','#f2618f','#fadf55','#2a0d0d','#dd5bbd','#1c4a3e','#3b3a25','#921b41','#b41719','#7595d3','#f3dc92','#fdb827'];
 function heroColour(k=base){const w=GROUND[k-1],h=$('#hero').style;h.setProperty('--hero',w);h.setProperty('--heroink',ink(w))}
 
 /* ---------- details lifted out of the paintings (scripts/cut_details.py), spread over the page ---------- */
@@ -82,7 +83,8 @@ const BITS={
   11:[['mushroom','bl',17],['moth','r',23],['vine1','l',20],['vine2','t',15],['vine4','t2',11],['vine3','r2',11],['butterfly','a',20,'fly'],['butterfly','b',10,'fly'],['butterfly','i',8,'fly']],
   12:[['wave','a',21,'bob'],['curl','e',22,'bob'],['beetle','i',12,'fly'],['bulb','c',12,'bob'],['zed','f',22,'bob'],['blob','b',11,'spin'],['comma','d',7,'bob'],['seeds','h',7,'bob'],['eye','m',6,'bob']],
   13:[['gardenl','bl',17],['gardenr','br',19],['cloud','i',24,'drift'],['cloud2','d',25,'drift'],['butterfly','a',17,'fly'],['fly','b',11,'fly'],['leaf','c',14,'bob'],['tulip','m',9,'bob'],['vine2','f',15,'bob'],['butterfly','e',9,'fly']],
-  14:[['garden','bl',17],['grass','br',13],['cloud','r',25],['cloud3','c',20,'drift'],['bee','a',9,'fly'],['redflower','b',15,'bob'],['blueflower','m',10,'spin'],['cloud3','d',22,'drift'],['leaf','k',9,'bob'],['squiggle','e',9,'bob'],['bee','i',7,'fly']]};
+  14:[['garden','bl',17],['grass','br',13],['cloud','r',25],['cloud3','c',20,'drift'],['bee','a',9,'fly'],['redflower','b',15,'bob'],['blueflower','m',10,'spin'],['cloud3','d',22,'drift'],['leaf','k',9,'bob'],['squiggle','e',9,'bob'],['bee','i',7,'fly']],
+  15:[['rose','bl',15],['vinetr','tr',15],['tulip','l',13],['viner','r',7],['mushroom','bm',9],['lavender','br',6],['bee','a',16,'fly'],['butterfly','i',11,'fly'],['ladybird','m',15,'bob'],['redflower','b',8,'spin'],['sprout','d',10,'bob'],['squiggle','f',14,'bob'],['redflower','e',7,'spin']]};
 const field=$('#bits');
 let spread=0;
 function setBits(k,from){
@@ -267,7 +269,7 @@ function paint(next){
 const shelf=$('#shelf'),hang=$('#hang'),img=$('#canvas img'),disc=$('#disc');let cur=0,turn=0;
 P.forEach((p,i)=>{
   const b=document.createElement('button');b.type='button';b.className='spine';b.setAttribute('aria-label',`Hang painting ${p.n}: ${p.text}`);
-  b.style.cssText=`background-image:url(img/spine-${p.id}.jpg);--sh:${[92,100,88,82,95,86,97,90,100,94,99,87,96,91][i]}%`;
+  b.style.cssText=`background-image:url(img/spine-${p.id}.jpg);--sh:${[92,100,88,82,95,86,97,90,100,94,99,87,96,91,84][i]}%`;
   b.innerHTML=`<em>No. ${p.n}</em>`;b.onclick=()=>pick(p.n);shelf.append(b);
 });
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
